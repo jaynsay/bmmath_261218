@@ -4,6 +4,22 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>햄찌 키우기</title>
+<!-- 링크 미리보기(오픈그래프). 이미지는 build/make_og.ps1로 만든 og-image.jpg(1200×630), GitHub Pages 주소 기준 -->
+<meta name="description" content="중1 수학 1~8단원 복습 앱. 문제를 맞히면 햄찌가 쳇바퀴를 달려요!">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="햄찌 키우기">
+<meta property="og:title" content="햄찌 키우기 · 중1 수학 복습">
+<meta property="og:description" content="중1 수학 1~8단원 복습. 정답을 맞히면 햄찌가 쳇바퀴를 달려요! 오래 달려서 거리 기록에 도전해 보세요.">
+<meta property="og:url" content="https://jaynsay.github.io/bmmath_261218/">
+<meta property="og:image" content="https://jaynsay.github.io/bmmath_261218/og-image.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="쳇바퀴 앞에서 두 팔을 벌린 햄찌와 '햄찌 키우기' 제목">
+<meta property="og:locale" content="ko_KR">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="햄찌 키우기 · 중1 수학 복습">
+<meta name="twitter:description" content="중1 수학 1~8단원 복습. 정답을 맞히면 햄찌가 쳇바퀴를 달려요!">
+<meta name="twitter:image" content="https://jaynsay.github.io/bmmath_261218/og-image.jpg">
 <link rel="icon" type="image/png" href="__FAVICON__">
 <link rel="apple-touch-icon" href="__TOUCH_ICON__">
 <style>
@@ -67,7 +83,7 @@
   .running #spinLayer { opacity: 1; }
   #zzz { opacity: 0; transition: opacity .35s; }
   [data-pic="rest"] #zzz { opacity: 1; }
-  .run-vid { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .45s; pointer-events: none; }
+  .run-vid { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .35s; pointer-events: none; transform-origin: 50% 52%; }
   .run-vid.show { opacity: 1; }
   .has-video #spinLayer { display: none; }   /* 동영상이 있으면 그려 넣은 쳇바퀴 효과는 쓰지 않는다 */
   .hunting .run-vid { opacity: 0 !important; }
@@ -448,31 +464,47 @@ const BGM_SRC = "__BGM__";   // 배경음악 (Calculated_Sprints.mp3)
   }
 
   // ───── 달리는 동영상 ─────
+  // 영상(4초)은 카메라가 햄찌 쪽으로 다가가며 시작한다(등장 장면).
+  // 달리기 시작할 때 등장 장면은 한 번만 보여 주고, 그다음에는 끝부분의 '달리기 구간'만 끊김 없이 반복한다.
+  //  · 반복 구간: LOOP_START~LOOP_END초. 처음과 끝 장면이 가장 비슷한 지점을 계산해서 골랐다.
+  //  · 이 구간에서도 카메라가 초당 약 5%씩 확대되므로, 반복할 때는 그만큼 화면을 키워 되돌린다 → 카메라가 멈춘 것처럼 보인다.
+  //  · 두 영상을 번갈아 틀고 XFADE초 동안 겹쳐서 이음새를 감춘다.
   const vids = [$("runA"), $("runB")];
   vids[1].src = vids[0].src;
   let curVid = 0, videoOk = false;
-  const XFADE = 0.45;   // 반복할 때 겹치는 시간(초)
+  const LOOP_START = 2.82, LOOP_END = 3.96, ZOOM_PER_SEC = 0.052, XFADE = 0.35;
   vids[0].addEventListener("loadeddata", () => { videoOk = true; scene.classList.add("has-video"); }, { once: true });
   vids.forEach(v => v.addEventListener("error", () => { videoOk = false; scene.classList.remove("has-video"); }));
   const videoRate = () => Math.min(speed(), S.boost ? 2.5 : 1.75);
-  function playVid(v) {
-    v.currentTime = 0;
+  function compensate(v) {   // 반복 구간에서 카메라 확대를 되돌린다
+    const s = v.dataset.loop ? 1 + ZOOM_PER_SEC * Math.max(0, LOOP_END - v.currentTime) : 1;
+    v.style.transform = s === 1 ? "" : `scale(${s.toFixed(4)})`;
+  }
+  function playVid(v, loop) {
+    if (loop) v.dataset.loop = "1"; else delete v.dataset.loop;
+    v.currentTime = loop ? LOOP_START : 0;
     v.playbackRate = videoRate();
+    compensate(v);
     const p = v.play(); if (p && p.catch) p.catch(() => {});
     v.classList.add("show");
   }
-  function startVideo() { if (!videoOk) return; vids.forEach(v => v.classList.remove("show")); curVid = 0; playVid(vids[0]); }
+  function startVideo() {   // 달리기 시작: 등장 장면부터
+    if (!videoOk) return;
+    vids.forEach(v => v.classList.remove("show"));
+    curVid = 0; playVid(vids[0], false);
+  }
   function stopVideo() { vids.forEach(v => { v.classList.remove("show"); setTimeout(() => { if (!S.spinning) v.pause(); }, 500); }); }
   function tickVideo() {
     if (!videoOk || !S.spinning) return;
     const v = vids[curVid];
     v.playbackRate = videoRate();
-    if (v.duration && v.currentTime >= v.duration - XFADE * v.playbackRate) {
+    vids.forEach(compensate);
+    if (v.currentTime >= LOOP_END - XFADE * v.playbackRate) {
       const old = v;
       curVid = 1 - curVid;
-      playVid(vids[curVid]);
+      playVid(vids[curVid], true);   // 다음은 달리기 구간만
       old.classList.remove("show");
-      setTimeout(() => old.pause(), 500);
+      setTimeout(() => { if (vids[curVid] !== old) old.pause(); }, XFADE * 1000 + 100);
     }
   }
 
