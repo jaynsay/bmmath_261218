@@ -1,0 +1,990 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>햄찌 키우기</title>
+<link rel="icon" type="image/png" href="__FAVICON__">
+<link rel="apple-touch-icon" href="__TOUCH_ICON__">
+<style>
+  /* 배경음악 켜기/끄기 버튼 */
+  .music-btn {
+    position: absolute; right: 10px; top: 10px; z-index: 5; width: 52px; height: 52px; border-radius: 50%;
+    border: 2px solid var(--line); background: rgba(255, 253, 248, .92); font-size: 1.5rem; line-height: 1; padding: 0;
+    box-shadow: 0 3px 10px rgba(90, 60, 20, .15); pointer-events: auto;
+  }
+  .music-btn.off { opacity: .6; }
+  :root {
+    --bg: #fbf4e8;
+    --panel: #fffdf8;
+    --ink: #3d3326;
+    --muted: #7a6c5a;
+    --line: #eadfcc;
+    --accent: #e8955a;
+    --accent-ink: #ffffff;
+    --mint: #6fbfae;
+    --good: #2f8a5b;
+    --good-bg: #e3f4ea;
+    --bad: #b5523b;
+    --bad-bg: #fbe9e3;
+    --hint-bg: #fff4d6;
+    --radius: 18px;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+    word-break: keep-all;
+    overflow-x: hidden;
+    -webkit-tap-highlight-color: transparent;
+  }
+  button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
+
+  #app {
+    min-height: 100%;
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+    gap: 16px;
+    padding: 16px;
+  }
+  @media (orientation: portrait), (max-width: 760px) {
+    #app { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
+    .scene-wrap { max-width: calc(28vh * 16 / 9); margin: 0 auto; width: 100%; }
+  }
+
+  /* ───── 햄찌 쳇바퀴 ───── */
+  .stage-panel { display: flex; flex-direction: column; justify-content: center; gap: 12px; min-width: 0; }
+  .scene-wrap { position: relative; border-radius: var(--radius); overflow: hidden; box-shadow: 0 4px 18px rgba(90, 60, 20, .12); }
+  .scene-wrap img { display: block; width: 100%; height: auto; }
+  .scene-wrap svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  /* 상황별 그림: scene의 data-pic 값에 맞는 그림을 맨 그림(쳇바퀴 안의 햄찌) 위에 겹쳐 보인다 */
+  .scene-wrap .layer { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .4s; }
+  [data-pic="start"] .start-img, [data-pic="rest"] .rest-img, [data-pic="hunt"] .hunt-img { opacity: 1; }
+  #spinLayer { opacity: 0; transition: opacity .35s; }
+  .running #spinLayer { opacity: 1; }
+  #zzz { opacity: 0; transition: opacity .35s; }
+  [data-pic="rest"] #zzz { opacity: 1; }
+  .run-vid { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .45s; pointer-events: none; }
+  .run-vid.show { opacity: 1; }
+  .has-video #spinLayer { display: none; }   /* 동영상이 있으면 그려 넣은 쳇바퀴 효과는 쓰지 않는다 */
+  .hunting .run-vid { opacity: 0 !important; }
+  /* 해바라기씨 찾기: 쳇바퀴 효과는 끈다 */
+  .hunting #zzz, .hunting #spinLayer { opacity: 0 !important; }
+  #seedPop .pop-inner { opacity: 0; }
+  #seedPop.go .pop-inner { animation: seedPop 1.3s ease-out; }
+  @keyframes seedPop {
+    0% { opacity: 0; transform: translateY(20px) scale(.6); }
+    20% { opacity: 1; transform: translateY(0) scale(1.1); }
+    70% { opacity: 1; transform: translateY(-70px) scale(1); }
+    100% { opacity: 0; transform: translateY(-110px) scale(1); }
+  }
+  .speed-line { stroke: #ffffff; stroke-width: 7; stroke-linecap: round; stroke-dasharray: 40 60; opacity: .9; }
+  .running .speed-line { animation: dash .5s linear infinite; }
+  @keyframes dash { to { stroke-dashoffset: -100; } }
+
+  .hud { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .hud-box { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; text-align: center; }
+  .hud-label { font-size: .85rem; color: var(--muted); }
+  .hud-value { font-size: 1.6rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .status-line { text-align: center; font-weight: 700; min-height: 1.5em; }
+  .timer { display: grid; gap: 6px; }
+  .timer-track { height: 14px; border-radius: 7px; background: #efe4d1; overflow: hidden; }
+  .timer-fill { height: 100%; width: 100%; background: var(--mint); transition: background .3s; }
+  .timer-fill.low { background: var(--accent); }
+  .timer-text { display: flex; justify-content: space-between; font-size: .95rem; color: var(--muted); }
+
+  /* ───── 문제 패널 ───── */
+  .question-panel {
+    background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 20px; display: flex; flex-direction: column; gap: 14px; min-width: 0;
+  }
+  .q-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .progress { font-weight: 800; font-size: 1.1rem; }
+  .dots { display: flex; gap: 6px; }
+  .dot { width: 14px; height: 14px; border-radius: 50%; background: #efe4d1; border: 2px solid transparent; }
+  .dot.now { border-color: var(--accent); }
+  .dot.ok { background: var(--good); }
+  .dot.no { background: var(--bad); }
+  .dot.skip { background: #d9cdb8; }
+  .challenge-note { background: #fff1d6; border: 1px solid #f0c97a; border-radius: 12px; padding: 8px 12px; font-size: .95rem; }
+  .badge { display: inline-block; padding: 4px 12px; border-radius: 999px; font-weight: 700; font-size: .95rem; background: #f3e7d3; }
+  .badge.top { background: #fde0d4; color: #a3402a; }
+  .q-text { font-size: 1.45rem; font-weight: 700; line-height: 1.5; margin: 0; }
+
+  .choices { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .choice {
+    min-height: 72px; padding: 12px 14px; border-radius: 14px; border: 2px solid var(--line);
+    background: #fff; font-size: 1.3rem; font-weight: 700; text-align: left; display: flex; gap: 10px; align-items: center;
+  }
+  .choice .num { color: var(--muted); font-weight: 800; }
+  .choice:active { transform: scale(.98); }
+  .choice[disabled] { cursor: default; }
+  .choice.picked-wrong { background: var(--bad-bg); border-color: var(--bad); color: var(--bad); }
+  .choice.is-answer { background: var(--good-bg); border-color: var(--good); color: var(--good); }
+
+  .answer-box {
+    min-height: 64px; border-radius: 14px; border: 2px solid var(--line); background: #fff;
+    font-size: 2rem; font-weight: 800; display: flex; align-items: center; justify-content: center; padding: 6px 12px;
+    font-variant-numeric: tabular-nums; letter-spacing: .02em;
+  }
+  .answer-box .placeholder { color: #c2b49c; font-size: 1.1rem; font-weight: 600; }
+  .answer-box sup { font-size: .6em; }
+  .answer-box sup.empty { display: inline-block; width: .7em; height: .8em; border: 2px dashed var(--accent); border-radius: 4px; vertical-align: super; }
+  .keypad { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+  .key {
+    min-height: 60px; border-radius: 14px; border: 1px solid var(--line); background: #fff;
+    font-size: 1.6rem; font-weight: 700; box-shadow: 0 2px 0 #e6d8bf;
+  }
+  .key:active { transform: translateY(2px); box-shadow: none; }
+  .key.op { background: #f6efe2; }
+  .key.ok { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); box-shadow: 0 2px 0 #c97b44; }
+  .key.wide { grid-column: span 2; }
+  .key[disabled] { opacity: .35; cursor: default; }
+
+  .feedback { border-radius: 14px; padding: 12px 16px; font-size: 1.1rem; line-height: 1.55; display: none; }
+  .feedback.show { display: block; }
+  .feedback.good { background: var(--good-bg); color: var(--good); font-weight: 800; }
+  .feedback.bad { background: var(--bad-bg); color: var(--bad); font-weight: 700; }
+  .feedback.note { background: #f3ede2; color: var(--muted); }
+  .box { border-radius: 14px; padding: 12px 16px; line-height: 1.6; font-size: 1.1rem; }
+  .box.hint { background: var(--hint-bg); }
+  .box.solution { background: #eef4f8; }
+  .box-title { font-weight: 800; margin-bottom: 4px; }
+
+  .btn {
+    min-height: 60px; padding: 0 28px; border-radius: 14px; border: none; font-size: 1.25rem; font-weight: 800;
+    background: var(--accent); color: var(--accent-ink); box-shadow: 0 3px 0 #c97b44;
+  }
+  .btn.sub { background: #f3e7d3; color: var(--ink); box-shadow: 0 3px 0 #dccbac; }
+  .btn:active { transform: translateY(2px); box-shadow: none; }
+  .btn-row { display: flex; gap: 12px; flex-wrap: wrap; }
+  .btn-row .btn { flex: 1 1 180px; }
+
+  .title { font-size: 1.9rem; font-weight: 900; margin: 0; }
+  .subtitle { color: var(--muted); margin: 4px 0 0; font-size: 1.1rem; }
+  .rules { margin: 0; padding-left: 1.2em; line-height: 1.8; font-size: 1.1rem; }
+  .big-score { font-size: 3rem; font-weight: 900; text-align: center; margin: 0; }
+  .result-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .result-item { background: #faf3e6; border-radius: 14px; padding: 12px; text-align: center; }
+  .result-item b { display: block; font-size: 1.5rem; }
+  .pass { text-align: center; font-size: 1.3rem; font-weight: 800; border-radius: 14px; padding: 12px; }
+  .pass.yes { background: var(--good-bg); color: var(--good); }
+  .pass.no { background: var(--hint-bg); color: #8a6212; }
+  .record { text-align: center; font-weight: 800; color: #a3402a; font-size: 1.2rem; }
+  .spacer { flex: 1; }
+  .small { font-size: .95rem; color: var(--muted); }
+  .seed { width: 1em; height: 1.5em; vertical-align: -.35em; margin-right: 2px; }
+  .seed-box { background: #fff4d6; border-radius: 14px; padding: 14px 16px; font-size: 1.15rem; font-weight: 700; line-height: 1.6; }
+  .seed-box .seeds { font-size: 1.4rem; display: block; margin-top: 4px; }
+
+  /* 단원 탭과 스테이지 고르기 */
+  .unit-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  .unit-tab {
+    min-height: 58px; border-radius: 12px; border: 2px solid var(--line); background: #fff; padding: 6px 6px;
+    font-size: .95rem; font-weight: 700; line-height: 1.25; color: var(--ink);
+  }
+  .unit-tab .no { display: block; font-size: .8rem; color: var(--muted); font-weight: 800; }
+  .unit-tab.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  .unit-tab.on .no { color: var(--accent-ink); }
+  .unit-tab[disabled] { opacity: .45; }
+  .stage-list { display: grid; gap: 8px; }
+  .stage-card {
+    display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 14px; border-radius: 14px;
+    border: 2px solid var(--line); background: #fff; font-size: 1.1rem; font-weight: 700; text-align: left; color: var(--ink);
+  }
+  .stage-card .st-no { font-weight: 900; color: var(--muted); flex: 0 0 auto; white-space: nowrap; }
+  .stage-card .st-body { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .stage-card .st-name { line-height: 1.3; }
+  .stage-card .st-info { font-size: .85rem; color: var(--muted); font-weight: 600; line-height: 1.3; }
+  .stage-card.on { border-color: var(--accent); background: #fff4e8; }
+  .stage-card[disabled] { opacity: .5; }
+  details.rules-box summary { cursor: pointer; font-weight: 800; color: var(--muted); }
+  details.rules-box .rules { margin-top: 6px; font-size: 1rem; line-height: 1.7; }
+  .q-text { white-space: normal; }
+</style>
+</head>
+<body>
+<div id="app">
+  <section class="stage-panel" aria-label="햄찌의 쳇바퀴">
+    <div class="scene-wrap resting" id="scene" data-pic="start">
+      <img src="__HAMSTER_IMG__" alt="쳇바퀴 안의 햄스터 햄찌">
+      <img class="layer start-img" src="__START_IMG__" alt="두 팔을 벌리고 서 있는 햄찌">
+      <img class="layer rest-img" src="__REST_IMG__" alt="쳇바퀴 안에서 쉬고 있는 햄찌">
+      <img class="layer hunt-img" src="__HUNT_IMG__" alt="해바라기씨를 찾는 햄찌">
+      <!-- 달리는 햄찌 동영상: 두 개를 번갈아 틀어 반복할 때 부드럽게 겹친다 -->
+      <video class="run-vid" id="runA" muted playsinline preload="auto" src="__RUN_VIDEO__"></video>
+      <video class="run-vid" id="runB" muted playsinline preload="auto"></video>
+      <button class="music-btn" id="musicBtn" type="button" aria-label="배경음악 끄기">🔊</button>
+      <svg viewBox="0 0 1344 756" aria-hidden="true">
+        <g id="spinLayer">
+          <g transform="translate(670 372) scale(1 0.95)">
+            <circle r="224" fill="none" stroke="rgba(255,250,238,.55)" stroke-width="26"/>
+            <g id="wheelSpin">
+              <circle r="224" fill="none" stroke="#6fbfae" stroke-width="22" stroke-dasharray="5 27"/>
+              <circle r="236" fill="none" stroke="#5aa897" stroke-width="5" stroke-dasharray="70 40" opacity=".7"/>
+            </g>
+          </g>
+          <line class="speed-line" x1="400" y1="400" x2="520" y2="400"/>
+          <line class="speed-line" x1="380" y1="450" x2="525" y2="450" style="animation-delay:-.2s"/>
+          <line class="speed-line" x1="410" y1="500" x2="530" y2="500" style="animation-delay:-.35s"/>
+        </g>
+        <g id="seedPop" transform="translate(830 600)">
+          <g class="pop-inner">
+            <g transform="translate(-30 -45) scale(3)">
+              <path d="M10 1C17 8 18 20 10 29C2 20 3 8 10 1Z" fill="#3b3530"/>
+              <path d="M10 5V25" stroke="#f3ead8" stroke-width="2.2" stroke-linecap="round"/>
+            </g>
+            <text x="45" y="0" font-family="sans-serif" font-weight="900" font-size="64" fill="#e8955a" stroke="#fff" stroke-width="10" paint-order="stroke">+1</text>
+          </g>
+        </g>
+        <g id="zzz" font-family="sans-serif" font-weight="800" fill="#7a6c5a">
+          <text x="815" y="300" font-size="38">z</text>
+          <text x="845" y="265" font-size="48">z</text>
+          <text x="880" y="225" font-size="58">Z</text>
+        </g>
+      </svg>
+    </div>
+    <div class="hud">
+      <div class="hud-box"><div class="hud-label" id="hudL1">달린 거리</div><div class="hud-value" id="hudDistance">0.0 m</div></div>
+      <div class="hud-box"><div class="hud-label" id="hudL2">연속 정답</div><div class="hud-value" id="hudStreak">0</div></div>
+      <div class="hud-box"><div class="hud-label" id="hudL3">최고 기록</div><div class="hud-value" id="hudBest">0.0 m</div></div>
+    </div>
+    <div class="status-line" id="statusLine">정답을 맞히면 햄찌가 달려요!</div>
+    <div class="timer" id="timer" hidden>
+      <div class="timer-track"><div class="timer-fill" id="timerFill"></div></div>
+      <div class="timer-text"><span id="timerLabel"></span><span id="timerLeft"></span></div>
+    </div>
+  </section>
+
+  <main class="question-panel" id="panel" aria-live="polite"></main>
+</div>
+
+<!-- ═════════════════════════════════════════════════════════
+     문제 데이터 영역
+     문제를 고칠 때는 이 부분만 바꾸면 됩니다.
+     id: 단원-번호 (2-S1-01 = 2단원 1스테이지 원래 문제, 2-S1-01A·2-S1-01B 유사 문제)
+     level: 하 / 중 / 최상  → 쳇바퀴 제한 시간 하 5초, 중 10초, 최상(도전문제) 2분
+     grading: 보기 선택 / 수(정수·분수·소수) / 소인수분해식 / 수 또는 식
+     answer: 거듭제곱은 2³처럼 위 첨자, 음수는 −, 분수는 3/4처럼 적습니다.
+     ═════════════════════════════════════════════════════════ -->
+<script id="question-data">
+const QUESTIONS = __QUESTION_DATA__;
+</script>
+<script id="music-data">
+const BGM_SRC = "__BGM__";   // 배경음악 (Calculated_Sprints.mp3)
+</script>
+
+<script>
+(() => {
+  "use strict";
+
+  // ───── 설정 ─────
+  const TIME_LIMIT = { "하": 5, "중": 10, "최상": 120 };   // 초
+  const BASE_SPEED = 1;          // 1연속일 때 초당 m
+  const SPEED_STEP = 0.25;       // 연속 정답 1개마다 빨라지는 정도
+  const MAX_SPEED_STREAK = 5;    // 5연속부터는 최고 속도(2배)
+  const PASS_COUNT = 6;
+  const STORE_KEY = "hamzzi-math-v2";
+  // 단원과 스테이지 이름
+  const UNITS = [
+    { no: 1, name: "소인수분해", stages: ["소수와 합성수", "소인수분해", "최대공약수와 최소공배수"] },
+    { no: 2, name: "정수와 유리수", stages: ["정수와 유리수", "덧셈과 뺄셈", "곱셈과 나눗셈"] },
+    { no: 3, name: "문자의 사용과 식", stages: ["문자의 사용", "식의 값", "일차식의 계산"] },
+    { no: 4, name: "일차방정식", stages: ["방정식과 그 해", "일차방정식의 풀이", "일차방정식의 활용"] },
+    { no: 5, name: "좌표평면과 그래프", stages: ["순서쌍과 좌표", "그래프", "정비례와 반비례"] },
+    { no: 6, name: "기본 도형", stages: ["점·선·면·각", "위치 관계", "작도와 합동"] },
+    { no: 7, name: "평면도형과 입체도형", stages: ["다각형", "원과 부채꼴", "입체도형"] },
+    { no: 8, name: "자료의 정리와 해석", stages: ["대푯값", "줄기와 잎 그림과 도수분포표", "히스토그램과 상대도수"] },
+  ];
+  const unitReady = u => QUESTIONS.some(q => q.unit === u);
+
+  // ───── 저장 ─────
+  const store = (() => {
+    try { return JSON.parse(localStorage.getItem(STORE_KEY)) || {}; } catch (e) { return {}; }
+  })();
+  function save() { try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch (e) {} }
+  store.stages = store.stages || {};
+  // 해바라기씨: 두 번 틀린 문제. { id: 원래 문제 번호, tag, next: 다음에 낼 유사 문제 "A"|"B" }
+  store.seeds = store.seeds || [];
+  store.seedsFound = store.seedsFound || 0;
+  const MAX_HUNT = 5;
+  const baseId = id => id.replace(/[AB]$/, "");
+  function addSeed(q) {
+    const id = baseId(q.id);
+    if (store.seeds.some(s => s.id === id)) return false;   // 같은 문제는 한 번만
+    store.seeds.push({ id, tag: q.tag, next: "A" });
+    save();
+    return true;
+  }
+  // 스테이지 기록: "단원-스테이지" 별로 저장
+  function stageRecord(unit, stage) {
+    const k = unit + "-" + stage;
+    return store.stages[k] = store.stages[k] || { bestDistance: 0, bestCorrect: 0, rounds: 0 };
+  }
+  // 1스테이지는 늘 열려 있고, 앞 스테이지를 통과하면 다음 스테이지가 열린다
+  const stageOpen = (unit, stage) => stage === 1 || !!stageRecord(unit, stage - 1).passed;
+  const curRecord = () => stageRecord(S.unit, S.stage);
+  const stageTitle = () => S.unit + "단원 " + S.stage + "스테이지";
+  const stageName = () => UNITS[S.unit - 1].stages[S.stage - 1];
+
+  // ───── 문제 고르기 ─────
+  const byId = Object.fromEntries(QUESTIONS.map(q => [q.id, q]));
+  function buildSet(unit, stage, round) {
+    const originals = QUESTIONS.filter(q => q.unit === unit && q.stage === stage && q.kind === "원래");
+    if (round === 0) return originals;
+    // 재도전: 원래 문제와 유사 문제를 번갈아 낸다. 유사 문제는 A, B를 번갈아 쓴다.
+    const variant = round % 2 === 1 ? "A" : "B";
+    return originals.map((q, i) => ((i + round) % 2 === 1 && byId[q.id + variant]) ? byId[q.id + variant] : q);
+  }
+  function shuffle(a) {
+    const b = a.slice();
+    for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; }
+    return b;
+  }
+
+  // ───── 채점 ─────
+  const SUP = "⁰¹²³⁴⁵⁶⁷⁸⁹";
+  function supToCaret(s) {
+    return s.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]+/g, m => "^" + [...m].map(c => SUP.indexOf(c)).join(""));
+  }
+  function isPrime(n) { if (n < 2) return false; for (let d = 2; d * d <= n; d++) if (n % d === 0) return false; return true; }
+  function parseExpr(s) {
+    if (!s) return { status: "empty" };
+    const factors = [];
+    for (const t of s.split("×")) {
+      const m = /^(\d+)(?:\^(\d+))?$/.exec(t);
+      if (!m) return { status: "incomplete" };
+      factors.push({ base: +m[1], exp: m[2] === undefined ? 1 : +m[2] });
+    }
+    return { status: "ok", factors };
+  }
+  function answerFactors(q) {
+    const m = /\(=(.+)\)/.exec(q.answer);
+    return parseExpr(supToCaret(m ? m[1] : q.answer)).factors;
+  }
+  // 수 읽기: 정수, 음수(−), 분수(a/b), 소수(1.5). 값은 분자/분모로 돌려준다.
+  const gcd = (a, b) => b ? gcd(b, a % b) : Math.abs(a);
+  function parseNumber(s) {
+    s = String(s).replace(/\s+/g, "").replace(/[−-]/g, "-").replace(/^\+/, "");
+    if (!s || s === "-") return { status: "empty" };
+    let m = /^(-?)(\d+)\/(\d+)$/.exec(s);
+    if (m) {
+      const n = +m[2], d = +m[3];
+      if (d === 0) return { status: "incomplete" };
+      return { status: "ok", num: (m[1] ? -1 : 1) * n, den: d, reduced: gcd(n, d) === 1 && d !== 1 };
+    }
+    m = /^(-?)(\d+)(?:\.(\d+))?$/.exec(s);
+    if (m) {
+      const frac = m[3] || "", den = Math.pow(10, frac.length);
+      return { status: "ok", num: (m[1] ? -1 : 1) * (+m[2] * den + +(frac || 0)), den, reduced: true };
+    }
+    return { status: "incomplete" };
+  }
+  const sameValue = (a, b) => a.num * b.den === b.num * a.den;
+  // 결과: "correct" | "wrong" | { retry: "다시 입력하게 하는 안내" }
+  function grade(q, raw) {
+    if (q.grading === "보기 선택") return raw === q.answer ? "correct" : "wrong";
+    if (q.grading === "수") {
+      const got = parseNumber(raw), want = parseNumber(q.answer);
+      if (got.status === "empty") return { retry: "답을 입력해 주세요." };
+      if (got.status !== "ok") return { retry: "수를 끝까지 입력해 주세요." };
+      if (!sameValue(got, want)) return "wrong";
+      if (!got.reduced && /\//.test(raw)) return { retry: "맞았어요! 그런데 기약분수로 나타내 주세요. 예) 2/4 → 1/2" };
+      return "correct";
+    }
+    const p = parseExpr(raw);
+    if (p.status === "empty") return { retry: "답을 입력해 주세요." };
+    if (p.status === "incomplete") return { retry: "식을 끝까지 입력해 주세요." };
+    const plainNumber = p.factors.length === 1 && !raw.includes("^");
+    if (q.grading === "수 또는 식" && plainNumber) {
+      return p.factors[0].base === parseInt(q.answer, 10) ? "correct" : "wrong";
+    }
+    // 소인수분해식: 순서 무관, 지수 1 생략 가능, 밑이 소수가 아니면 오답
+    const seen = new Set();
+    for (const f of p.factors) {
+      if (seen.has(f.base)) return { retry: "같은 수는 거듭제곱으로 묶어서 써 주세요. 예) 2×2 → 2²" };
+      seen.add(f.base);
+    }
+    if (p.factors.some(f => f.exp < 1 || !isPrime(f.base))) return "wrong";
+    const want = new Map(answerFactors(q).map(f => [f.base, f.exp]));
+    if (want.size !== p.factors.length) return "wrong";
+    return p.factors.every(f => want.get(f.base) === f.exp) ? "correct" : "wrong";
+  }
+
+  // ───── 상태 ─────
+  const S = {
+    phase: "start",       // start | question | feedback | solution | result
+    mode: "stage",        // stage: 스테이지 도전 | hunt: 해바라기씨 찾기
+    huntDone: false,      // 앱을 연 뒤 해바라기씨 찾기를 이미 했거나 건너뛸 차례가 지났는지
+    huntSeeds: [], newSeeds: 0,
+    boost: false,         // 도전문제를 맞혀 2배 속도로 달리는 중
+    unit: 1, stage: 1,    // 첫 화면 탭에서 고른 단원과 스테이지
+    round: 0, set: [], index: 0, attempt: 0, input: "", choiceOrder: [], wrongPicked: [],
+    results: [], hintsUsed: 0,
+    distance: 0, streak: 0, bestStreak: 0, spinning: false,
+    qStart: 0, limit: 5, timedOut: false,
+    retryMsg: "",
+  };
+
+  // ───── 화면 요소 ─────
+  const $ = id => document.getElementById(id);
+  const panel = $("panel"), scene = $("scene"), wheel = $("wheelSpin");
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const multiline = s => esc(s).replace(/\n/g, "<br>");
+  const fmt = d => d.toFixed(1) + " m";
+  const SEED = `<svg class="seed" viewBox="0 0 20 30" aria-hidden="true"><path d="M10 1C17 8 18 20 10 29C2 20 3 8 10 1Z" fill="#3b3530"/><path d="M10 5V25" stroke="#f3ead8" stroke-width="2.2" stroke-linecap="round"/><path d="M6.2 9C5.2 15 6 21 8 25M13.8 9C14.8 15 14 21 12 25" stroke="#bfb39d" stroke-width="1.4" fill="none" stroke-linecap="round"/></svg>`;
+  const seeds = n => SEED.repeat(Math.min(n, 12));
+
+  // 도전문제(난이도 최상): 풀지 않아도 통과할 수 있고, 맞히면 쳇바퀴가 멈출 때까지 2배 속도
+  const isChallenge = q => q.level === "최상";
+  const stageHasChallenge = () => QUESTIONS.some(q => q.unit === S.unit && q.stage === S.stage && isChallenge(q));
+  const BOOST = 2;
+  function speed() {
+    const base = BASE_SPEED + SPEED_STEP * (Math.min(Math.max(S.streak, 1), MAX_SPEED_STREAK) - 1);
+    return S.boost ? base * BOOST : base;
+  }
+
+  // ───── 달리는 동영상 ─────
+  const vids = [$("runA"), $("runB")];
+  vids[1].src = vids[0].src;
+  let curVid = 0, videoOk = false;
+  const XFADE = 0.45;   // 반복할 때 겹치는 시간(초)
+  vids[0].addEventListener("loadeddata", () => { videoOk = true; scene.classList.add("has-video"); }, { once: true });
+  vids.forEach(v => v.addEventListener("error", () => { videoOk = false; scene.classList.remove("has-video"); }));
+  const videoRate = () => Math.min(speed(), S.boost ? 2.5 : 1.75);
+  function playVid(v) {
+    v.currentTime = 0;
+    v.playbackRate = videoRate();
+    const p = v.play(); if (p && p.catch) p.catch(() => {});
+    v.classList.add("show");
+  }
+  function startVideo() { if (!videoOk) return; vids.forEach(v => v.classList.remove("show")); curVid = 0; playVid(vids[0]); }
+  function stopVideo() { vids.forEach(v => { v.classList.remove("show"); setTimeout(() => { if (!S.spinning) v.pause(); }, 500); }); }
+  function tickVideo() {
+    if (!videoOk || !S.spinning) return;
+    const v = vids[curVid];
+    v.playbackRate = videoRate();
+    if (v.duration && v.currentTime >= v.duration - XFADE * v.playbackRate) {
+      const old = v;
+      curVid = 1 - curVid;
+      playVid(vids[curVid]);
+      old.classList.remove("show");
+      setTimeout(() => old.pause(), 500);
+    }
+  }
+
+  function setSpinning(on) {
+    const was = S.spinning;
+    S.spinning = on;
+    scene.classList.toggle("running", on);
+    scene.classList.toggle("resting", !on);
+    if (on && !was) { setPic("ready"); startVideo(); }
+    if (!on && was) { setPic("rest"); stopVideo(); }   // 달리다 멈추면(오답·시간 초과) 쉬는 햄찌
+    if (!on) S.boost = false;                          // 2배 속도는 멈추면 끝난다
+  }
+  // 그림: start(서 있는 햄찌) | ready(쳇바퀴 안의 햄찌) | rest(쉬는 햄찌) | hunt(해바라기씨 찾기)
+  function setPic(name) { scene.dataset.pic = name; }
+
+  function updateHud() {
+    const hunting = S.mode === "hunt" && S.phase !== "start";
+    $("hudL1").textContent = hunting ? "찾은 씨앗" : "달린 거리";
+    $("hudL2").textContent = hunting ? "남은 씨앗" : "연속 정답";
+    $("hudL3").textContent = hunting ? "모은 씨앗(전체)" : "최고 기록";
+    $("hudDistance").textContent = hunting ? S.results.filter(r => r.correct).length + "개" : fmt(S.distance);
+    $("hudStreak").textContent = hunting ? store.seeds.length + "개" : S.streak;
+    $("hudBest").textContent = hunting ? store.seedsFound + "개" : fmt(curRecord().bestDistance);
+    let status;
+    if (S.phase === "start") status = scene.classList.contains("hunting") ? "🌻 햄찌가 떨어뜨린 해바라기씨를 찾고 싶어 해요!" : "정답을 맞히면 햄찌가 달려요!";
+    else if (S.mode === "hunt") status = S.phase === "result" ? "🌻 해바라기씨 찾기를 마쳤어요!" : "🌻 햄찌가 떨어뜨린 해바라기씨를 찾는 중이에요";
+    else if (S.phase === "result") status = "오늘 햄찌는 " + fmt(S.distance) + " 달렸어요!";
+    else if (S.spinning && S.boost) status = "🚀 도전 성공! 햄찌가 2배 빠르게 달려요 · 속도 ×" + speed().toFixed(2).replace(/\.?0+$/, "");
+    else if (S.spinning) status = "햄찌가 달리는 중! " + (S.streak >= 2 ? "🔥 " + S.streak + "연속 · " : "") + "속도 ×" + speed().toFixed(2).replace(/\.?0+$/, "");
+    else if (S.timedOut && S.phase === "question") status = "💤 시간이 지나 햄찌가 쉬고 있어요. 맞히면 다시 달려요!";
+    else if (S.distance === 0) status = "정답을 맞히면 햄찌가 달려요!";
+    else status = "💤 햄찌가 쉬는 중이에요. 맞히면 다시 달려요!";
+    $("statusLine").textContent = status;
+  }
+
+  // ───── 애니메이션과 제한 시간 ─────
+  let angle = 0, last = performance.now();
+  function frame(now) {
+    const dt = Math.min(0.1, (now - last) / 1000);
+    last = now;
+    if (S.spinning) {
+      S.distance += speed() * dt;
+      angle = (angle + speed() * dt * 160) % 360;
+      wheel.setAttribute("transform", "rotate(" + angle.toFixed(1) + ")");
+      tickVideo();
+    }
+    if (S.phase === "question" && S.mode === "stage") {
+      const left = S.limit - (now - S.qStart) / 1000;
+      if (left <= 0 && !S.timedOut) {
+        S.timedOut = true;
+        if (S.spinning) { setSpinning(false); S.streak = 0; }
+      }
+      renderTimer(Math.max(0, left));
+    }
+    updateHud();
+    requestAnimationFrame(frame);
+  }
+
+  function renderTimer(left) {
+    const fill = $("timerFill");
+    fill.style.width = (left / S.limit * 100) + "%";
+    fill.classList.toggle("low", left <= Math.min(3, S.limit * 0.3));
+    $("timerLeft").textContent = S.timedOut ? "시간 끝 · 천천히 풀어도 괜찮아요" : (left >= 60 ? Math.floor(left / 60) + "분 " + Math.ceil(left % 60) + "초" : Math.ceil(left) + "초");
+  }
+
+  // ───── 화면 그리기 ─────
+  function renderStart() {
+    S.phase = "start";
+    S.mode = "stage";
+    $("timer").hidden = true;
+    const rec = curRecord();
+    const hunt = !S.huntDone && store.seeds.length > 0;
+    scene.classList.toggle("hunting", hunt);
+    setPic(hunt ? "hunt" : "start");
+    const unit = UNITS[S.unit - 1];
+    const ready = unitReady(S.unit);
+    const tabs = UNITS.map(u => `<button class="unit-tab ${u.no === S.unit ? "on" : ""}" data-unit="${u.no}" ${unitReady(u.no) ? "" : "disabled"}>
+        <span class="no">${u.no}단원</span>${esc(u.name)}</button>`).join("");
+    const cards = unit.stages.map((name, i) => {
+      const st = i + 1, open = stageOpen(S.unit, st), r = stageRecord(S.unit, st);
+      const info = !open ? "🔒 잠김 · 앞 스테이지를 통과하면 열려요" : r.passed ? "✓ 통과 · 최고 " + fmt(r.bestDistance) : r.rounds ? "최고 " + fmt(r.bestDistance) : "";
+      return `<button class="stage-card ${st === S.stage ? "on" : ""}" data-stage="${st}" ${open && ready ? "" : "disabled"}>
+        <span class="st-no">${st}스테이지</span><span class="st-body"><span class="st-name">${esc(name)}</span>${info ? `<span class="st-info">${info}</span>` : ""}</span></button>`;
+    }).join("");
+    panel.innerHTML = `
+      <p class="subtitle">단원을 고르고, 도전할 스테이지를 골라요</p>
+      <div class="unit-tabs" role="tablist">${tabs}</div>
+      <div class="stage-list">${ready ? cards : `<p class="small">${unit.no}단원 문제는 준비 중이에요.</p>`}</div>
+      <details class="rules-box"><summary>규칙 보기</summary>
+      <ul class="rules">
+        <li>문제를 맞히면 햄찌가 쳇바퀴를 달려요.</li>
+        <li>제한 시간 안에 연속으로 맞히면 계속 달리고, 점점 빨라져요.</li>
+        <li>틀리거나 제한 시간이 지나면 멈춰요.</li>
+        <li>제한 시간: <b>하 5초 · 중 10초 · 도전문제 2분</b></li>
+        <li>도전문제를 뺀 나머지 문제에서 <b>2문제까지 틀려도</b> 통과! 통과하면 다음 스테이지가 열려요.</li>
+        <li>⭐ <b>도전문제</b>는 단원마다 2개(2·3스테이지 마지막 문제)예요. 건너뛰어도 통과할 수 있고, 맞히면 햄찌가 멈출 때까지 <b>2배 빠르게</b> 달려요!</li>
+        <li>멀리 달릴수록 높은 기록이에요.</li>
+        <li>두 번 틀리면 햄찌가 쳇바퀴에서 떨어지면서 <b>해바라기씨</b>를 떨어뜨려요. 다음에 앱을 열면 먼저 찾으러 가요.</li>
+      </ul></details>
+      ${rec.bestDistance > 0 ? `<p class="small">${stageTitle()} 최고 기록: <b>${fmt(rec.bestDistance)}</b></p>` : ""}
+      ${store.seedsFound > 0 ? `<p class="small">지금까지 되찾은 해바라기씨: <b>${store.seedsFound}개</b></p>` : ""}
+      ${hunt ? `<div class="seed-box">햄찌가 해바라기씨 ${store.seeds.length}개를 떨어뜨렸어요! 먼저 찾아 줄래요?
+          <span class="seeds">${seeds(store.seeds.length)}</span>
+          ${store.seeds.length > MAX_HUNT ? `<span class="small">한 번에 ${MAX_HUNT}개까지 찾을 수 있어요.</span>` : ""}</div>` : ""}
+      <div class="spacer"></div>
+      <div class="btn-row"><button class="btn" id="startBtn" ${hunt || ready ? "" : "disabled"}>${hunt ? "해바라기씨 찾으러 가기" : stageTitle() + " 시작하기"}</button></div>`;
+    $("startBtn").onclick = () => hunt ? startHunt() : startRound(S.round);
+    panel.querySelectorAll("[data-unit]").forEach(b => b.onclick = () => {
+      S.unit = +b.dataset.unit; S.round = 0;
+      // 고른 단원에서 아직 통과하지 못한 첫 스테이지를 고른다
+      S.stage = [1, 2, 3].find(st => stageOpen(S.unit, st) && !stageRecord(S.unit, st).passed) || 1;
+      renderStart();
+    });
+    panel.querySelectorAll("[data-stage]").forEach(b => b.onclick = () => { S.stage = +b.dataset.stage; S.round = 0; renderStart(); });
+    updateHud();
+  }
+
+  function startHunt() {
+    S.mode = "hunt";
+    S.huntDone = true;
+    scene.classList.add("hunting");
+    setPic("hunt");
+    S.huntSeeds = store.seeds.slice(0, MAX_HUNT);
+    S.set = S.huntSeeds.map(s => byId[s.id + s.next] || byId[s.id]);
+    S.index = 0; S.results = []; S.hintsUsed = 0;
+    S.streak = 0;
+    setSpinning(false);
+    startQuestion();
+  }
+
+  function startRound(round) {
+    S.mode = "stage";
+    S.huntDone = true;   // 새로 떨어뜨린 해바라기씨는 다음에 앱을 열 때 찾는다
+    scene.classList.remove("hunting");
+    setPic("ready");
+    S.newSeeds = 0;
+    S.round = round;
+    S.set = buildSet(S.unit, S.stage, round);
+    S.index = 0; S.results = []; S.hintsUsed = 0;
+    S.distance = 0; S.streak = 0; S.bestStreak = 0; S.boost = false;
+    setSpinning(false);
+    startQuestion();
+  }
+
+  function startQuestion() {
+    const q = S.set[S.index];
+    S.phase = "question";
+    S.attempt = 0; S.input = ""; S.wrongPicked = []; S.retryMsg = "";
+    S.choiceOrder = q.choices.length ? shuffle(q.choices) : [];
+    S.limit = TIME_LIMIT[q.level] || 10;
+    S.qStart = performance.now();
+    S.timedOut = false;
+    $("timer").hidden = S.mode !== "stage";   // 해바라기씨 찾기는 시간 제한 없이 천천히
+    $("timerLabel").textContent = isChallenge(q)
+      ? "⭐ 도전문제 · " + S.limit / 60 + "분 안에 맞히면 2배 빠르게 달려요"
+      : "난이도 " + q.level + " · " + (S.limit >= 60 ? S.limit / 60 + "분" : S.limit + "초") + " 안에 맞히면 계속 달려요";
+    renderQuestion();
+  }
+
+  function dotsHtml() {
+    return S.set.map((_, i) => {
+      const r = S.results[i];
+      const cls = r ? (r.correct ? "ok" : r.skipped ? "skip" : "no") : (i === S.index ? "now" : "");
+      return `<span class="dot ${cls}"></span>`;
+    }).join("");
+  }
+
+  function renderQuestion() {
+    const q = S.set[S.index];
+    const locked = S.phase !== "question";
+    let body = "";
+    if (q.type === "객관식") {
+      body = `<div class="choices">` + S.choiceOrder.map((c, i) => {
+        let cls = "", mark = "";
+        if (S.wrongPicked.includes(c)) { cls = "picked-wrong"; mark = " ✗"; }
+        if ((S.phase === "solution" || S.phase === "feedback") && c === q.answer) { cls = "is-answer"; mark = " ✓"; }
+        const dis = locked || S.wrongPicked.includes(c) ? "disabled" : "";
+        return `<button class="choice ${cls}" data-choice="${esc(c)}" ${dis}><span class="num">${"①②③④"[i]}</span><span>${esc(c)}${mark}</span></button>`;
+      }).join("") + `</div>`;
+    } else {
+      // 수로 답하는 문제: − · 분수(/) · 소수점 / 소인수분해 문제: × · 거듭제곱
+      const numOnly = q.grading === "수";
+      const keys = numOnly
+        ? ["7", "8", "9", "⌫", "4", "5", "6", "−", "1", "2", "3", "/", "0", "."]
+        : ["7", "8", "9", "⌫", "4", "5", "6", "×", "1", "2", "3", "^", "0"];
+      const ARIA = { "^": "거듭제곱", "⌫": "지우기", "×": "곱하기", "−": "음수 부호", "/": "분수", ".": "소수점" };
+      body = `<div class="answer-box" id="answerBox"></div>
+        <div class="keypad">` + keys.map(k => {
+          const op = ["⌫", "×", "^", "−", "/", "."].includes(k);
+          const label = k === "^" ? "x<sup>n</sup>" : k;
+          return `<button class="key ${op ? "op" : ""}" data-key="${k}" aria-label="${ARIA[k] || k}" ${locked ? "disabled" : ""}>${label}</button>`;
+        }).join("") + `<button class="key ok" data-key="ok" ${locked ? "disabled" : ""} style="grid-column: span ${numOnly ? 2 : 3}">확인</button></div>`;
+    }
+
+    let extra = "";
+    if (S.retryMsg) extra += `<div class="feedback note show">${esc(S.retryMsg)}</div>`;
+    if (S.phase === "feedback") {
+      const r = S.results[S.index];
+      extra += S.mode === "hunt"
+        ? `<div class="feedback good show">✓ 정답이에요! 해바라기씨를 찾았어요 ${SEED}</div>`
+        : isChallenge(q)
+        ? `<div class="feedback good show">✓ 도전 성공! 🚀 햄찌가 2배 빠르게 달려요!</div>`
+        : `<div class="feedback good show">✓ 정답이에요!${r.usedHint ? " 힌트를 잘 활용했어요." : ""}${S.streak >= 2 ? " 🔥 " + S.streak + "연속!" : ""}</div>`;
+    }
+    if (S.attempt >= 1 && S.phase === "question") {
+      extra += `<div class="feedback bad show">✗ 아깝다! 힌트를 보고 한 번 더 풀어 볼까요?</div>`;
+    }
+    if (S.attempt >= 1) {
+      extra += `<div class="box hint"><div class="box-title">💡 힌트</div>${multiline(q.hint)}</div>`;
+    }
+    if (S.phase === "solution") {
+      const sorry = S.mode === "hunt"
+        ? "✗ 괜찮아요. 해바라기씨는 다음에 다시 찾아요. 풀이를 같이 봐요."
+        : isChallenge(q)
+        ? "✗ 괜찮아요. 도전문제는 통과에 영향을 주지 않아요. 풀이를 보고 다음에 다시 도전해요."
+        : "✗ 괜찮아요. 햄찌가 쳇바퀴에서 떨어지면서 해바라기씨를 떨어뜨렸어요. 풀이를 보고 해바라기씨를 찾아요.";
+      extra += `<div class="feedback bad show">${sorry}</div>
+        <div class="box solution"><div class="box-title">📖 풀이 · 정답 ${esc(q.answer.replace(/ \(=.*\)/, ""))}</div>${multiline(q.solution)}</div>
+        <div class="btn-row"><button class="btn" id="nextBtn">${S.index + 1 < S.set.length ? "다음 문제" : "결과 보기"}</button></div>`;
+    }
+
+    const challenge = isChallenge(q) && S.mode === "stage";
+    const intro = challenge && S.phase === "question"
+      ? `<div class="challenge-note">⭐ 도전문제예요! 건너뛰어도 통과할 수 있어요. 맞히면 햄찌가 <b>2배 빠르게</b> 달려요.</div>` : "";
+    const skip = challenge && S.phase === "question"
+      ? `<div class="btn-row"><button class="btn sub" id="skipBtn">도전 건너뛰기 →</button></div>` : "";
+
+    panel.innerHTML = `
+      <div class="q-top">
+        <span class="progress">${S.mode === "hunt" ? "🌻 해바라기씨 찾기 " : ""}${S.index + 1} / ${S.set.length}</span>
+        <span class="dots">${dotsHtml()}</span>
+        <span class="badge ${isChallenge(q) ? "top" : ""}">${isChallenge(q) ? "⭐ 도전" : q.level}</span>
+      </div>
+      ${intro}
+      <p class="q-text">${multiline(q.question)}</p>
+      ${body}
+      ${extra}
+      ${skip}`;
+
+    panel.querySelectorAll("[data-choice]").forEach(b => b.onclick = () => submit(b.dataset.choice));
+    panel.querySelectorAll("[data-key]").forEach(b => b.onclick = () => press(b.dataset.key));
+    const nb = $("nextBtn"); if (nb) nb.onclick = nextQuestion;
+    const sb = $("skipBtn"); if (sb) sb.onclick = skipChallenge;
+    renderAnswerBox();
+  }
+
+  function renderAnswerBox() {
+    const box = $("answerBox");
+    if (!box) return;
+    if (!S.input) { box.innerHTML = `<span class="placeholder">아래 키패드로 답을 입력하세요</span>`; return; }
+    box.innerHTML = esc(S.input).replace(/\^(\d*)/g, (_, d) => d ? `<sup>${d}</sup>` : `<sup class="empty"></sup>`);
+  }
+
+  // ───── 입력 ─────
+  function press(k) {
+    if (S.phase !== "question") return;
+    const q = S.set[S.index];
+    S.retryMsg = "";
+    if (k === "ok") return submit(S.input);
+    if (k === "⌫") S.input = S.input.slice(0, -1);
+    else if (k === "×") { if (q.grading !== "수" && /\d$/.test(S.input)) S.input += "×"; }
+    else if (k === "^") {
+      const term = S.input.split("×").pop();
+      if (q.grading !== "수" && /^\d+$/.test(term)) S.input += "^";
+    }
+    else if (k === "−") { if (S.input === "") S.input = "−"; else if (S.input === "−") S.input = ""; }   // 맨 앞에서만, 다시 누르면 지움
+    else if (k === "/") { if (/\d$/.test(S.input) && !/[\/.]/.test(S.input)) S.input += "/"; }
+    else if (k === ".") { if (/\d$/.test(S.input) && !/[\/.]/.test(S.input)) S.input += "."; }
+    else if (/^\d$/.test(k) && S.input.length < 24) S.input += k;
+    const msgEl = panel.querySelector(".feedback.note");
+    if (msgEl) msgEl.remove();
+    renderAnswerBox();
+  }
+
+  function submit(raw) {
+    if (S.phase !== "question") return;
+    const q = S.set[S.index];
+    const res = grade(q, raw);
+    if (typeof res === "object") { S.retryMsg = res.retry; renderQuestion(); return; }
+    S.retryMsg = "";
+    if (S.mode === "hunt") return submitHunt(q, res, raw);
+    if (res === "correct") {
+      const keepGoing = S.attempt === 0 && !S.timedOut;
+      S.streak = keepGoing ? S.streak + 1 : 1;
+      S.bestStreak = Math.max(S.bestStreak, S.streak);
+      setSpinning(true);
+      if (isChallenge(q)) S.boost = true;   // 도전 성공: 멈출 때까지 2배 속도
+      S.results[S.index] = { id: q.id, tag: q.tag, correct: true, usedHint: S.attempt > 0, challenge: isChallenge(q) };
+      S.phase = "feedback";
+      renderQuestion();
+      setTimeout(nextQuestion, 1300);
+    } else {
+      setSpinning(false);
+      setPic("rest");   // 틀리면 쉬는 햄찌 (달리지 않던 중이어도)
+      S.streak = 0;
+      if (q.type === "객관식") S.wrongPicked.push(raw);
+      if (S.attempt === 0) {
+        S.attempt = 1;
+        S.hintsUsed++;
+        S.input = "";
+        renderQuestion();
+      } else {
+        S.attempt = 2;
+        S.results[S.index] = { id: q.id, tag: q.tag, correct: false, usedHint: true, challenge: isChallenge(q) };
+        if (!isChallenge(q) && addSeed(q)) S.newSeeds++;   // 도전문제는 해바라기씨를 만들지 않는다
+        S.phase = "solution";
+        renderQuestion();
+      }
+    }
+  }
+
+  // 도전문제 건너뛰기: 통과·해바라기씨·쳇바퀴에 아무 영향 없이 다음 문제로
+  function skipChallenge() {
+    if (S.phase !== "question") return;
+    const q = S.set[S.index];
+    if (!isChallenge(q)) return;
+    S.results[S.index] = { id: q.id, tag: q.tag, correct: false, skipped: true, challenge: true };
+    S.phase = "feedback";
+    nextQuestion();
+  }
+
+  // 해바라기씨 찾기: 맞히면(힌트 후 정답 포함) 되찾고, 두 번 틀리면 남는다. 쳇바퀴·시간과는 상관없다.
+  function submitHunt(q, res, raw) {
+    const seed = S.huntSeeds[S.index];
+    if (res === "correct") {
+      store.seeds = store.seeds.filter(s => s.id !== seed.id);
+      store.seedsFound++;
+      save();
+      const pop = $("seedPop");
+      pop.classList.remove("go"); void pop.getBoundingClientRect(); pop.classList.add("go");
+      S.results[S.index] = { id: q.id, tag: q.tag, correct: true, usedHint: S.attempt > 0 };
+      S.phase = "feedback";
+      renderQuestion();
+      setTimeout(nextQuestion, 1500);
+      return;
+    }
+    if (q.type === "객관식") S.wrongPicked.push(raw);
+    if (S.attempt === 0) {
+      S.attempt = 1;
+      S.hintsUsed++;
+      S.input = "";
+    } else {
+      S.attempt = 2;
+      const kept = store.seeds.find(s => s.id === seed.id);
+      if (kept) kept.next = kept.next === "A" ? "B" : "A";   // 다음에는 다른 유사 문제로
+      save();
+      S.results[S.index] = { id: q.id, tag: q.tag, correct: false, usedHint: true };
+      S.phase = "solution";
+    }
+    renderQuestion();
+  }
+
+  function nextQuestion() {
+    if (S.phase !== "feedback" && S.phase !== "solution") return;
+    S.index++;
+    if (S.index < S.set.length) startQuestion();
+    else if (S.mode === "hunt") renderHuntResult();
+    else renderResult();
+  }
+
+  function renderHuntResult() {
+    S.phase = "result";
+    const found = S.results.filter(r => r.correct).length;
+    const left = store.seeds.length;
+    panel.innerHTML = `
+      <div><h1 class="title">해바라기씨 찾기 결과</h1><p class="subtitle">틀렸던 문제를 다시 풀었어요</p></div>
+      <p class="big-score">${found} / ${S.set.length}</p>
+      <div class="pass ${found === S.set.length ? "yes" : "no"}">${found === S.set.length
+        ? "✓ 해바라기씨를 모두 찾았어요! 햄찌가 아주 좋아해요."
+        : found > 0 ? "★ " + found + "개를 찾았어요! 남은 씨앗은 다음에 또 찾아요." : "★ 괜찮아요. 풀이를 봤으니 다음에는 꼭 찾을 수 있어요."}</div>
+      ${found ? `<div class="seed-box">되찾은 해바라기씨<span class="seeds">${seeds(found)}</span></div>` : ""}
+      <div class="result-grid">
+        <div class="result-item">남은 해바라기씨<b>${left}개</b></div>
+        <div class="result-item">지금까지 되찾은 씨앗<b>${store.seedsFound}개</b></div>
+      </div>
+      <div class="spacer"></div>
+      <div class="btn-row">
+        <button class="btn" id="goStageBtn">${stageTitle()} 도전하기</button>
+      </div>`;
+    $("goStageBtn").onclick = () => startRound(S.round);
+    updateHud();
+  }
+
+  function renderResult() {
+    S.phase = "result";
+    setSpinning(false);
+    $("timer").hidden = true;
+    const correct = S.results.filter(r => r.correct).length;
+    // 통과: 도전문제를 뺀 문제에서 (8문제 중 6문제와 같은 비율로) 2문제까지 틀려도 통과
+    const regular = S.results.filter(r => !r.challenge);
+    const regularCorrect = regular.filter(r => r.correct).length;
+    const passNeed = regular.length - (S.set.length - PASS_COUNT);
+    const passed = regularCorrect >= passNeed;
+    const challenges = S.results.filter(r => r.challenge);
+    setPic(passed ? "start" : "rest");   // 통과하면 "짠!" 하고 서 있는 햄찌
+    const rec = curRecord();
+    const newRecord = S.distance > rec.bestDistance;
+    rec.bestDistance = Math.max(rec.bestDistance, S.distance);
+    rec.bestCorrect = Math.max(rec.bestCorrect, correct);
+    rec.lastCorrect = correct;
+    rec.rounds++;
+    if (passed) rec.passed = true;
+    save();
+    const missed = S.results.filter(r => !r.correct && !r.challenge);
+    panel.innerHTML = `
+      <div><h1 class="title">${stageTitle()} 결과</h1><p class="subtitle">${esc(stageName())}</p></div>
+      <p class="big-score">${correct} / ${S.set.length}</p>
+      <div class="pass ${passed ? "yes" : "no"}">${passed
+        ? "✓ 통과! 정말 잘했어요."
+        : "★ 조금만 더! " + (challenges.length ? "도전문제를 뺀 " + regular.length + "문제 중 " : "") + passNeed + "문제 이상 맞히면 통과예요. 다시 도전해 봐요."}</div>
+      ${challenges.length ? `<div class="challenge-note">⭐ 도전문제: ${challenges.map(r => r.correct ? "성공! 🚀" : r.skipped ? "건너뜀" : "다음에 다시 도전").join(", ")}</div>` : ""}
+      ${newRecord ? `<div class="record">🏆 새 기록! ${fmt(S.distance)}</div>` : ""}
+      <div class="result-grid">
+        <div class="result-item">달린 거리<b>${fmt(S.distance)}</b></div>
+        <div class="result-item">최고 기록<b>${fmt(rec.bestDistance)}</b></div>
+        <div class="result-item">최고 연속 정답<b>${S.bestStreak}</b></div>
+        <div class="result-item">힌트 사용<b>${S.hintsUsed}번</b></div>
+      </div>
+      ${S.newSeeds ? `<div class="seed-box">햄찌가 쳇바퀴에서 떨어지면서 해바라기씨 ${S.newSeeds}개를 떨어뜨렸어요. 다음에 앱을 열면 찾으러 가요!
+          <span class="seeds">${seeds(S.newSeeds)}</span></div>` : ""}
+      ${missed.length ? `<p class="small">틀린 문제: ${missed.map(r => esc(r.id) + "(" + esc(r.tag) + ")").join(", ")}</p>` : ""}
+      <div class="spacer"></div>
+      <div class="btn-row">
+        <button class="btn" id="againBtn">다시 도전</button>
+        <button class="btn sub" id="homeBtn">처음 화면</button>
+      </div>`;
+    $("againBtn").onclick = () => startRound(S.round + 1);
+    $("homeBtn").onclick = () => { S.round++; S.distance = 0; S.streak = 0; renderStart(); };
+    updateHud();
+  }
+
+  // 물리 키보드(시험용): 숫자, x/*, ^, Backspace, Enter, 1~4로 보기 선택
+  document.addEventListener("keydown", e => {
+    if (S.phase !== "question") return;
+    const q = S.set[S.index];
+    if (q.type === "객관식") {
+      const i = "1234".indexOf(e.key);
+      if (i >= 0 && S.choiceOrder[i] && !S.wrongPicked.includes(S.choiceOrder[i])) submit(S.choiceOrder[i]);
+      return;
+    }
+    if (/^\d$/.test(e.key)) press(e.key);
+    else if (e.key === "x" || e.key === "*") press("×");
+    else if (e.key === "^") press("^");
+    else if (e.key === "-") press("−");
+    else if (e.key === "/" || e.key === ".") press(e.key);
+    else if (e.key === "Backspace") press("⌫");
+    else if (e.key === "Enter") press("ok");
+  });
+
+  // ───── 배경음악: 끊김 없이 계속 반복 ─────
+  // <audio loop>는 되감을 때 잠깐 끊기므로, 소리를 미리 풀어 둔 뒤(Web Audio) 이어 붙여 반복한다.
+  const music = (() => {
+    const btn = $("musicBtn");
+    const VOLUME = 0.35;
+    let ctx = null, gain = null, src = null, loading = null;
+    let on = store.music !== false;   // 처음에는 켜져 있고, 끄면 태블릿에 기억한다
+    function paint() {
+      btn.textContent = on ? "🔊" : "🔇";
+      btn.classList.toggle("off", !on);
+      btn.setAttribute("aria-label", on ? "배경음악 끄기" : "배경음악 켜기");
+    }
+    function load() {
+      if (loading) return loading;
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return (loading = Promise.reject(new Error("no audio")));
+      ctx = new AC();
+      gain = ctx.createGain(); gain.gain.value = VOLUME; gain.connect(ctx.destination);
+      loading = fetch(BGM_SRC).then(r => r.arrayBuffer())
+        .then(a => new Promise((res, rej) => ctx.decodeAudioData(a, res, rej)));
+      return loading;
+    }
+    // 곡 앞뒤의 무음(인코딩 때 붙는 빈 구간)을 찾아 반복 구간에서 뺀다 → 이음새에서 끊기지 않는다
+    function loopBounds(b) {
+      const d = b.getChannelData(0), th = 0.002;
+      let s = 0, e = d.length - 1;
+      while (s < e && Math.abs(d[s]) < th) s++;
+      while (e > s && Math.abs(d[e]) < th) e--;
+      return [s / b.sampleRate, (e + 1) / b.sampleRate];
+    }
+    function play() {
+      if (!on) return;
+      load().then(b => {
+        if (!on) return;
+        if (ctx.state === "suspended") ctx.resume();
+        if (src) return;
+        const [ls, le] = loopBounds(b);
+        src = ctx.createBufferSource();
+        src.buffer = b; src.loop = true; src.loopStart = ls; src.loopEnd = le;
+        src.connect(gain);
+        src.start(0, ls);
+      }).catch(() => {});
+    }
+    function stop() { if (src) { try { src.stop(); } catch (e) {} src.disconnect(); src = null; } }
+    btn.onclick = () => { on = !on; store.music = on; save(); paint(); if (on) play(); else stop(); };
+    // 브라우저는 화면을 한 번 누른 뒤에야 소리를 낼 수 있다 → 첫 터치에서 시작
+    document.addEventListener("pointerdown", play, { once: true });
+    document.addEventListener("keydown", play, { once: true });
+    // 다른 앱으로 가거나 화면이 꺼지면 잠시 멈췄다가 돌아오면 이어서
+    document.addEventListener("visibilitychange", () => {
+      if (!ctx) return;
+      if (document.hidden) ctx.suspend(); else if (on) ctx.resume();
+    });
+    paint();
+    return { play, stop, state: () => ({ on, ctx: ctx && ctx.state, playing: !!src, loop: src && [src.loopStart, src.loopEnd, src.buffer.duration] }) };
+  })();
+
+  // 시험용 훅: 채점 함수를 콘솔에서 확인할 수 있게 둔다.
+  window.__hamzzi = { grade, byId, store, S, music };
+
+  renderStart();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
