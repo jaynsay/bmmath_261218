@@ -266,7 +266,7 @@
      문제 데이터 영역
      문제를 고칠 때는 이 부분만 바꾸면 됩니다.
      id: 단원-번호 (2-S1-01 = 2단원 1스테이지 원래 문제, 2-S1-01A·2-S1-01B 유사 문제)
-     level: 하 / 중 / 최상  → 쳇바퀴 제한 시간 하 5초, 중 10초, 최상(도전문제) 2분
+     level: 하 / 중 / 최상  → 쳇바퀴 제한 시간 하 15초, 중 30초, 최상(도전문제) 2분
      grading: 보기 선택 / 수(정수·분수·소수) / 소인수분해식 / 수 또는 식
      answer: 거듭제곱은 2³처럼 위 첨자, 음수는 −, 분수는 3/4처럼 적습니다.
      ═════════════════════════════════════════════════════════ -->
@@ -282,7 +282,7 @@ const BGM_SRC = "__BGM__";   // 배경음악 (Calculated_Sprints.mp3)
   "use strict";
 
   // ───── 설정 ─────
-  const TIME_LIMIT = { "하": 5, "중": 10, "최상": 120 };   // 초
+  const TIME_LIMIT = { "하": 15, "중": 30, "최상": 120 };   // 초
   const BASE_SPEED = 1;          // 1연속일 때 초당 m
   const SPEED_STEP = 0.25;       // 연속 정답 1개마다 빨라지는 정도
   const MAX_SPEED_STREAK = 5;    // 5연속부터는 최고 속도(2배)
@@ -566,7 +566,7 @@ const BGM_SRC = "__BGM__";   // 배경음악 (Calculated_Sprints.mp3)
         <li>문제를 맞히면 햄찌가 쳇바퀴를 달려요.</li>
         <li>제한 시간 안에 연속으로 맞히면 계속 달리고, 점점 빨라져요.</li>
         <li>틀리거나 제한 시간이 지나면 멈춰요.</li>
-        <li>제한 시간: <b>하 5초 · 중 10초 · 도전문제 2분</b></li>
+        <li>제한 시간: <b>하 15초 · 중 30초 · 도전문제 2분</b></li>
         <li>도전문제를 뺀 나머지 문제에서 <b>2문제까지 틀려도</b> 통과! 통과하면 다음 스테이지가 열려요.</li>
         <li>⭐ <b>도전문제</b>는 단원마다 2개(2·3스테이지 마지막 문제)예요. 건너뛰어도 통과할 수 있고, 맞히면 햄찌가 멈출 때까지 <b>2배 빠르게</b> 달려요!</li>
         <li>멀리 달릴수록 높은 기록이에요.</li>
@@ -622,7 +622,7 @@ const BGM_SRC = "__BGM__";   // 배경음악 (Calculated_Sprints.mp3)
     S.phase = "question";
     S.attempt = 0; S.input = ""; S.wrongPicked = []; S.retryMsg = "";
     S.choiceOrder = q.choices.length ? shuffle(q.choices) : [];
-    S.limit = TIME_LIMIT[q.level] || 10;
+    S.limit = TIME_LIMIT[q.level] || 30;
     S.qStart = performance.now();
     S.timedOut = false;
     $("timer").hidden = S.mode !== "stage";   // 해바라기씨 찾기는 시간 제한 없이 천천히
