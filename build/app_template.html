@@ -83,7 +83,7 @@
   .running #spinLayer { opacity: 1; }
   #zzz { opacity: 0; transition: opacity .35s; }
   [data-pic="rest"] #zzz { opacity: 1; }
-  .run-vid { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .35s; pointer-events: none; transform-origin: 50% 52%; }
+  .run-vid { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .45s; pointer-events: none; }
   .run-vid.show { opacity: 1; }
   .has-video #spinLayer { display: none; }   /* 동영상이 있으면 그려 넣은 쳇바퀴 효과는 쓰지 않는다 */
   .hunting .run-vid { opacity: 0 !important; }
@@ -464,47 +464,31 @@ const BGM_SRC = "__BGM__";   // 배경음악 (Calculated_Sprints.mp3)
   }
 
   // ───── 달리는 동영상 ─────
-  // 영상(4초)은 카메라가 햄찌 쪽으로 다가가며 시작한다(등장 장면).
-  // 달리기 시작할 때 등장 장면은 한 번만 보여 주고, 그다음에는 끝부분의 '달리기 구간'만 끊김 없이 반복한다.
-  //  · 반복 구간: LOOP_START~LOOP_END초. 처음과 끝 장면이 가장 비슷한 지점을 계산해서 골랐다.
-  //  · 이 구간에서도 카메라가 초당 약 5%씩 확대되므로, 반복할 때는 그만큼 화면을 키워 되돌린다 → 카메라가 멈춘 것처럼 보인다.
-  //  · 두 영상을 번갈아 틀고 XFADE초 동안 겹쳐서 이음새를 감춘다.
   const vids = [$("runA"), $("runB")];
   vids[1].src = vids[0].src;
   let curVid = 0, videoOk = false;
-  const LOOP_START = 2.82, LOOP_END = 3.96, ZOOM_PER_SEC = 0.052, XFADE = 0.35;
+  const XFADE = 0.45;   // 반복할 때 겹치는 시간(초)
   vids[0].addEventListener("loadeddata", () => { videoOk = true; scene.classList.add("has-video"); }, { once: true });
   vids.forEach(v => v.addEventListener("error", () => { videoOk = false; scene.classList.remove("has-video"); }));
   const videoRate = () => Math.min(speed(), S.boost ? 2.5 : 1.75);
-  function compensate(v) {   // 반복 구간에서 카메라 확대를 되돌린다
-    const s = v.dataset.loop ? 1 + ZOOM_PER_SEC * Math.max(0, LOOP_END - v.currentTime) : 1;
-    v.style.transform = s === 1 ? "" : `scale(${s.toFixed(4)})`;
-  }
-  function playVid(v, loop) {
-    if (loop) v.dataset.loop = "1"; else delete v.dataset.loop;
-    v.currentTime = loop ? LOOP_START : 0;
+  function playVid(v) {
+    v.currentTime = 0;
     v.playbackRate = videoRate();
-    compensate(v);
     const p = v.play(); if (p && p.catch) p.catch(() => {});
     v.classList.add("show");
   }
-  function startVideo() {   // 달리기 시작: 등장 장면부터
-    if (!videoOk) return;
-    vids.forEach(v => v.classList.remove("show"));
-    curVid = 0; playVid(vids[0], false);
-  }
+  function startVideo() { if (!videoOk) return; vids.forEach(v => v.classList.remove("show")); curVid = 0; playVid(vids[0]); }
   function stopVideo() { vids.forEach(v => { v.classList.remove("show"); setTimeout(() => { if (!S.spinning) v.pause(); }, 500); }); }
   function tickVideo() {
     if (!videoOk || !S.spinning) return;
     const v = vids[curVid];
     v.playbackRate = videoRate();
-    vids.forEach(compensate);
-    if (v.currentTime >= LOOP_END - XFADE * v.playbackRate) {
+    if (v.duration && v.currentTime >= v.duration - XFADE * v.playbackRate) {
       const old = v;
       curVid = 1 - curVid;
-      playVid(vids[curVid], true);   // 다음은 달리기 구간만
+      playVid(vids[curVid]);
       old.classList.remove("show");
-      setTimeout(() => { if (vids[curVid] !== old) old.pause(); }, XFADE * 1000 + 100);
+      setTimeout(() => old.pause(), 500);
     }
   }
 
