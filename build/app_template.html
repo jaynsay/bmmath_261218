@@ -206,6 +206,10 @@
   .unit-tab.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
   .unit-tab.on .no { color: var(--accent-ink); }
   .unit-tab[disabled] { opacity: .45; }
+  .unit-tab.zero { grid-column: 1 / -1; min-height: 48px; background: #fff8ea; border-style: dashed; }
+  .unit-tab.zero.on { background: var(--mint); border-color: var(--mint); border-style: solid; }
+  .stage-list.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stage-list.two .stage-card { flex-direction: column; align-items: flex-start; gap: 2px; padding: 8px 12px; }
   .stage-list { display: grid; gap: 8px; }
   .stage-card {
     display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 14px; border-radius: 14px;
@@ -240,6 +244,72 @@
     font: inherit; font-size: 1.1rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; background: #fff; color: var(--ink);
   }
   .lid-msg { flex-basis: 100%; }
+
+  /* 0단원 개념 학습 */
+  .frac { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; line-height: 1.05; font-size: .9em; margin: 0 .12em; }
+  .frac > span:first-child { border-bottom: 2px solid currentColor; padding: 0 .15em; }
+  .lesson-title { margin: 0; font-size: 1.35rem; font-weight: 900; }
+  .lesson-text { margin: 0; font-size: 1.12rem; line-height: 1.75; }
+  .tip { display: flex; gap: 10px; align-items: flex-start; background: var(--hint-bg); border-radius: 14px; padding: 10px 14px; line-height: 1.6; }
+  .tip-ham { font-size: 1.6rem; line-height: 1; }
+  .visual { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 12px; display: grid; gap: 8px; overflow-x: auto; }
+  .visual svg { display: block; width: 100%; height: auto; }
+  .vbars { display: grid; gap: 8px; }
+  .vbar { display: grid; grid-template-columns: 1.4em minmax(0, 1fr) auto; align-items: center; gap: 8px; }
+  .vbar .bar-svg { max-width: 340px; }
+  .vop { font-weight: 900; font-size: 1.3rem; text-align: center; color: var(--muted); }
+  .vlab { font-weight: 800; font-size: 1.1rem; white-space: nowrap; }
+  .v-ctrl { gap: 8px; }
+  .v-ctrl .mini-btn { flex: 1 1 auto; }
+  .mini-btn.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .mini-btn[disabled] { opacity: .4; }
+  .v-note { margin: 0; text-align: center; }
+  .v-area { display: grid; grid-template-columns: minmax(0, 260px) auto; gap: 12px; align-items: center; justify-content: center; }
+  .v-legend { display: flex; flex-direction: column; gap: 6px; font-weight: 700; }
+  .v-line .v-legend { flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 6px 16px; }
+  .v-legend i { display: inline-block; width: 16px; height: 16px; border-radius: 4px; margin-right: 6px; vertical-align: -2px; border: 1px solid #0002; }
+  .v-formula { text-align: center; font-size: 1.45rem; font-weight: 800; line-height: 1.9; }
+  .v-formula.small-f { font-size: 1.1rem; margin: 6px 0 0; }
+  .pieces { display: grid; gap: 0; border: 2px solid var(--ink); border-radius: 6px; overflow: hidden; max-width: 340px; }
+  .piece { text-align: center; padding: 6px 0; background: #f6c9a7; font-weight: 800; border-left: 1.5px solid var(--ink); }
+  .piece:first-child { border-left: none; }
+  .v-column { display: grid; justify-content: center; font-size: 1.7rem; font-weight: 800; font-variant-numeric: tabular-nums; font-family: ui-monospace, "SF Mono", Menlo, monospace; }
+  .col-row { display: grid; grid-template-columns: 1.2em 3ch .6ch 3ch; }
+  .col-row.sum { border-top: 3px solid var(--ink); color: var(--good); }
+  .c-int { text-align: right; } .c-dot { text-align: center; color: var(--accent); }
+  .cmp-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 6px; }
+  .cmp-row b { min-width: 5.5em; }
+  .chip { min-width: 2.2em; text-align: center; padding: 4px 8px; border-radius: 999px; background: #f3ede2; font-weight: 800; border: 2px solid transparent; }
+  .chip.common { background: #bfe3da; } .chip.max { border-color: var(--both, #b5523b); }
+  .v-table { border-collapse: collapse; width: 100%; font-size: 1.1rem; text-align: center; }
+  .v-table th, .v-table td { border: 1px solid var(--line); padding: 8px 6px; }
+  .v-table th { background: #f6efe2; }
+  .v-table.pv td { font-size: 1.6rem; font-weight: 900; height: 2em; }
+  .v-table .unit { border-right: 4px solid var(--accent); }
+  .v-steps { display: grid; gap: 6px; text-align: center; }
+  .st-line.done { color: var(--muted); font-weight: 700; }
+  .st-expr { font-size: 1.5rem; font-weight: 800; }
+  .st-expr mark { background: #fde0d4; color: #a3402a; border-radius: 6px; padding: 0 4px; }
+  .tapes .vbar { grid-template-columns: auto auto; justify-content: start; }
+  .tape { display: grid; height: 30px; border: 2px solid var(--ink); border-radius: 6px; overflow: hidden; background: #f6c9a7; }
+  .tape.base { background: #bfe3da; }
+  .tape span { border-left: 1.5px solid var(--ink); } .tape span:first-child { border-left: none; }
+  .v-percent { display: grid; grid-template-columns: minmax(0, 200px) minmax(0, 1fr); gap: 14px; align-items: center; }
+  .pgrid { display: grid; grid-template-columns: repeat(10, 1fr); border: 2px solid var(--ink); aspect-ratio: 1; }
+  .pgrid span { border: .5px solid #d9cdb8; background: #fff; } .pgrid span.on { background: var(--mint); }
+  .v-percent input[type=range] { width: 100%; accent-color: var(--accent); height: 36px; }
+  .ex-problem { font-size: 1.5rem; font-weight: 900; text-align: center; background: #faf3e6; border-radius: 14px; padding: 12px; }
+  .ex-steps { margin: 0; padding-left: 1.4em; display: grid; gap: 8px; font-size: 1.15rem; line-height: 1.6; }
+  .ex-steps li.new { animation: stepIn .35s ease-out; }
+  @keyframes stepIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  .g-box { background: #faf3e6; border-radius: 14px; padding: 12px 14px; display: grid; gap: 10px; font-size: 1.35rem; font-weight: 800; }
+  .blank { display: inline-block; min-width: 2.2em; padding: 0 .3em; margin: 0 .15em; text-align: center; border: 2px dashed #c2b49c; border-radius: 8px; background: #fff; }
+  .blank.cur { border: 3px solid var(--accent); background: #fff4e8; }
+  .blank.ok { border: 2px solid var(--good); color: var(--good); background: var(--good-bg); }
+  .blank.late { border: 2px solid #c99a2e; color: #8a6212; background: var(--hint-bg); }
+  .blank.shown { border: 2px solid var(--bad); color: var(--bad); background: var(--bad-bg); }
+  .review-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  @media (max-width: 520px) { .v-area, .v-percent { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
@@ -309,6 +379,10 @@
 <script id="question-data">
 const QUESTIONS = __QUESTION_DATA__;
 </script>
+<!-- 0단원 개념 학습 데이터 (build/make_u0_lessons.py → lessons_u0.json): 개념 화면, 예제, 안내형 연습 -->
+<script id="lesson-data">
+const LESSONS = __LESSON_DATA__;
+</script>
 <script id="music-data">
 const BGM_SRC = "__BGM__";   // 배경음악 (Calculated_Sprints.mp3)
 </script>
@@ -336,6 +410,8 @@ const COLLECT = { url: "", key: "" };
   const STORE_KEY = "hamzzi-math-v2";
   // 단원과 스테이지 이름
   const UNITS = [
+    // 0단원: 기초학력 진단 대비·선행 학습 결손 보완. 개념 학습 → 예제 → 안내형 연습 → 문제 8개, 시간 제한 없음, 스테이지 잠금 없음
+    { no: 0, name: "수학 기초 체력 기르기", free: true, stages: ["분수의 덧셈과 뺄셈", "분수의 곱셈과 나눗셈", "소수의 사칙연산", "약수와 배수", "양수와 음수의 부호 및 연산", "괄호와 혼합계산의 연산 순서", "비, 비율, 백분율"] },
     { no: 1, name: "소인수분해", stages: ["소수와 합성수", "소인수분해", "최대공약수와 최소공배수"] },
     { no: 2, name: "정수와 유리수", stages: ["정수와 유리수", "덧셈과 뺄셈", "곱셈과 나눗셈"] },
     { no: 3, name: "문자의 사용과 식", stages: ["문자의 사용", "식의 값", "일차식의 계산"] },
@@ -346,6 +422,9 @@ const COLLECT = { url: "", key: "" };
     { no: 8, name: "자료의 정리와 해석", stages: ["대푯값", "줄기와 잎 그림과 도수분포표", "히스토그램과 상대도수"] },
   ];
   const unitReady = u => QUESTIONS.some(q => q.unit === u);
+  const unitOf = u => UNITS.find(x => x.no === u);
+  const lessonOf = (u, st) => u === 0 ? LESSONS.find(l => l.stage === st) || null : null;
+  const FREE_RUN = 15;   // 0단원: 맞히면 햄찌가 15초 달리고 쉰다. 시간 제한·연속 정답 끊김은 없다
 
   // ───── 저장 ─────
   const store = (() => {
@@ -368,7 +447,7 @@ const COLLECT = { url: "", key: "" };
   // ───── 학습번호와 학습 결과 기록 (1.3) ─────
   // 학습번호: 이름·이메일 대신 쓰는 익명 번호. 처음 열 때 태블릿에서 만들어 저장한다(예: HM-7K3-Q2M).
   // 선생님은 학습번호와 학생을 잇는 명단을 종이 등 앱 밖에 따로 보관한다.
-  const APP_VERSION = "1.3";
+  const APP_VERSION = "1.4";
   const ID_CHARS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";   // 헷갈리는 0·O·1·I·L은 뺐다
   const LEARNER_RE = /^[A-Z0-9](?:[A-Z0-9-]{1,14})[A-Z0-9]$/;   // 영문 대문자·숫자·- 3~16자 (한글 이름·이메일은 들어갈 수 없다)
   function randomChars(n) {
@@ -382,6 +461,8 @@ const COLLECT = { url: "", key: "" };
   if (!LEARNER_RE.test(store.learnerId || "")) store.learnerId = newLearnerId();
   // 스테이지를 끝낼 때마다 쌓는 학습 결과. sent=false인 것은 선생님께 아직 보내지 못한 것
   store.reports = Array.isArray(store.reports) ? store.reports : [];
+  // 0단원 개념 학습 기록(점수와 따로): "단원-스테이지" → { started, completed, skipped, reviews, lastGuided: [처음에 맞힌 빈칸, 빈칸 수] }
+  store.lessons = store.lessons && typeof store.lessons === "object" ? store.lessons : {};
   save();
   const pad2 = n => String(n).padStart(2, "0");
   const localDate = d => d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate());
@@ -393,13 +474,18 @@ const COLLECT = { url: "", key: "" };
     const now = new Date();
     return {
       rid: newRecordId(), learnerId: store.learnerId, date: localDate(now),
-      unit: S.unit, unitName: UNITS[S.unit - 1].name, stage: S.stage, stageName: stageName(), round: S.round + 1,
+      unit: S.unit, unitName: unitOf(S.unit).name, stage: S.stage, stageName: stageName(), round: S.round + 1,
       total: results.length,
       firstTry: results.filter(r => r.correct && !r.usedHint).length,
       afterHint: hinted.length,
       wrong: wrongOnes.length,
       skipped: results.filter(r => r.skipped).length,
       passed: !!passed, weak, endedAt: now.toISOString(), app: APP_VERSION,
+      // 개념 학습(0단원): 점수·통과와 따로 적는다
+      lesson: (S.lessonLog && S.lessonLog.lesson) || "none",
+      guidedFirst: (S.lessonLog && S.lessonLog.guidedFirst) || 0,
+      guidedTotal: (S.lessonLog && S.lessonLog.guidedTotal) || 0,
+      reviews: (S.lessonLog && S.lessonLog.reviews) || 0,
       sent: false, tries: 0,
     };
   }
@@ -420,8 +506,8 @@ const COLLECT = { url: "", key: "" };
     const configured = () => /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(COLLECT.url || "");
     const pending = () => store.reports.filter(r => !r.sent);
     const PAYLOAD_KEYS = ["rid", "learnerId", "date", "unit", "unitName", "stage", "stageName", "round", "total",
-      "firstTry", "afterHint", "wrong", "skipped", "passed", "weak", "endedAt", "app"];
-    const payload = r => Object.fromEntries(PAYLOAD_KEYS.map(k => [k, r[k]]));
+      "firstTry", "afterHint", "wrong", "skipped", "passed", "weak", "endedAt", "app", "lesson", "guidedFirst", "guidedTotal", "reviews"];
+    const payload = r => Object.fromEntries(PAYLOAD_KEYS.filter(k => r[k] !== undefined).map(k => [k, r[k]]));   // 1.3 때 쌓인 기록은 개념 학습 칸 없이 보낸다
     const backoff = tries => Math.min(30 * 60e3, 30e3 * Math.pow(2, Math.max(0, tries - 1)));
     async function post(r) {
       const ctrl = window.AbortController ? new AbortController() : null;
@@ -493,10 +579,11 @@ const COLLECT = { url: "", key: "" };
     return store.stages[k] = store.stages[k] || { bestDistance: 0, bestCorrect: 0, rounds: 0 };
   }
   // 1스테이지는 늘 열려 있고, 앞 스테이지를 통과하면 다음 스테이지가 열린다
-  const stageOpen = (unit, stage) => stage === 1 || !!stageRecord(unit, stage - 1).passed;
+  const stageOpen = (unit, stage) => unitOf(unit).free || stage === 1 || !!stageRecord(unit, stage - 1).passed;   // 0단원은 모두 열림
   const curRecord = () => stageRecord(S.unit, S.stage);
   const stageTitle = () => S.unit + "단원 " + S.stage + "스테이지";
-  const stageName = () => UNITS[S.unit - 1].stages[S.stage - 1];
+  const stageName = () => unitOf(S.unit).stages[S.stage - 1];
+  const isFree = () => S.mode === "stage" && !!unitOf(S.unit).free;
 
   // ───── 문제 고르기 ─────
   const byId = Object.fromEntries(QUESTIONS.map(q => [q.id, q]));
@@ -595,6 +682,10 @@ const COLLECT = { url: "", key: "" };
     distance: 0, streak: 0, bestStreak: 0, spinning: false,
     qStart: 0, limit: 5, timedOut: false,
     retryMsg: "",
+    runUntil: 0,          // 0단원: 햄찌가 달리기를 멈출 때(시간 제한 대신)
+    lesson: null,         // 0단원 개념 학습 진행 상태
+    lessonLog: null,      // 이번 판의 개념 학습 기록(점수와 따로): { lesson: done|skipped|none, guidedFirst, guidedTotal, reviews }
+    prevPhase: "",        // 개념 다시 보기에서 돌아갈 화면
   };
 
   // ───── 화면 요소 ─────
@@ -670,6 +761,9 @@ const COLLECT = { url: "", key: "" };
     else if (S.phase === "result") status = "오늘 햄찌는 " + fmt(S.distance) + " 달렸어요!";
     else if (S.spinning && S.boost) status = "🚀 도전 성공! 햄찌가 2배 빠르게 달려요 · 속도 ×" + speed().toFixed(2).replace(/\.?0+$/, "");
     else if (S.spinning) status = "햄찌가 달리는 중! " + (S.streak >= 2 ? "🔥 " + S.streak + "연속 · " : "") + "속도 ×" + speed().toFixed(2).replace(/\.?0+$/, "");
+    else if (S.phase === "lesson") status = "📘 햄찌와 함께 개념을 공부하고 있어요. 천천히 읽어요!";
+    else if (S.phase === "review") status = "📘 개념을 다시 보고 있어요. 다 보면 문제로 돌아가요";
+    else if (isFree() && S.streak > 0) status = "💤 햄찌가 잠깐 쉬어요. 시간 제한은 없으니 천천히 풀어요! (연속 " + S.streak + ")";
     else if (S.timedOut && S.phase === "question") status = "💤 시간이 지나 햄찌가 쉬고 있어요. 맞히면 다시 달려요!";
     else if (S.distance === 0) status = "정답을 맞히면 햄찌가 달려요!";
     else status = "💤 햄찌가 쉬는 중이에요. 맞히면 다시 달려요!";
@@ -687,7 +781,8 @@ const COLLECT = { url: "", key: "" };
       wheel.setAttribute("transform", "rotate(" + angle.toFixed(1) + ")");
       tickVideo();
     }
-    if (S.phase === "question" && S.mode === "stage") {
+    if (S.spinning && S.runUntil && now > S.runUntil) { S.runUntil = 0; setSpinning(false); }   // 0단원: 잠깐 쉬기(연속 정답은 이어짐)
+    if (S.phase === "question" && S.mode === "stage" && !isFree()) {
       const left = S.limit - (now - S.qStart) / 1000;
       if (left <= 0 && !S.timedOut) {
         S.timedOut = true;
@@ -715,20 +810,23 @@ const COLLECT = { url: "", key: "" };
     const hunt = !S.huntDone && store.seeds.length > 0;
     scene.classList.toggle("hunting", hunt);
     setPic(hunt ? "hunt" : "start");
-    const unit = UNITS[S.unit - 1];
+    const unit = unitOf(S.unit);
     const ready = unitReady(S.unit);
-    const tabs = UNITS.map(u => `<button class="unit-tab ${u.no === S.unit ? "on" : ""}" data-unit="${u.no}" ${unitReady(u.no) ? "" : "disabled"}>
-        <span class="no">${u.no}단원</span>${esc(u.name)}</button>`).join("");
+    const tabs = UNITS.map(u => `<button class="unit-tab ${u.no === S.unit ? "on" : ""} ${u.free ? "zero" : ""}" data-unit="${u.no}" ${unitReady(u.no) ? "" : "disabled"}>
+        <span class="no">${u.no}단원${u.free ? " · 기초 다지기" : ""}</span>${esc(u.name)}</button>`).join("");
     const cards = unit.stages.map((name, i) => {
       const st = i + 1, open = stageOpen(S.unit, st), r = stageRecord(S.unit, st);
-      const info = !open ? "🔒 잠김 · 앞 스테이지를 통과하면 열려요" : r.passed ? "✓ 통과 · 최고 " + fmt(r.bestDistance) : r.rounds ? "최고 " + fmt(r.bestDistance) : "";
+      const lz = unit.free && store.lessons[S.unit + "-" + st];
+      const info = [!open ? "🔒 잠김 · 앞 스테이지를 통과하면 열려요" : r.passed ? "✓ 통과 · 최고 " + fmt(r.bestDistance) : r.rounds ? "최고 " + fmt(r.bestDistance) : "",
+        lz && lz.completed ? "📘 개념 ✓" : ""].filter(Boolean).join(" · ");
       return `<button class="stage-card ${st === S.stage ? "on" : ""}" data-stage="${st}" ${open && ready ? "" : "disabled"}>
         <span class="st-no">${st}스테이지</span><span class="st-body"><span class="st-name">${esc(name)}</span>${info ? `<span class="st-info">${info}</span>` : ""}</span></button>`;
     }).join("");
     panel.innerHTML = `
       <p class="subtitle">단원을 고르고, 도전할 스테이지를 골라요</p>
       <div class="unit-tabs" role="tablist">${tabs}</div>
-      <div class="stage-list">${ready ? cards : `<p class="small">${unit.no}단원 문제는 준비 중이에요.</p>`}</div>
+      ${unit.free ? `<div class="challenge-note">📘 <b>0단원은 시간 제한이 없어요.</b> 개념 → 예제 → 빈칸 채우기 연습 → 문제 8개 순서로 공부해요. 아는 내용이면 개념을 건너뛰어도 되고, 다른 단원과 상관없이 아무 스테이지나 골라요.</div>` : ""}
+      <div class="stage-list ${unit.free ? "two" : ""}">${ready ? cards : `<p class="small">${unit.no}단원 문제는 준비 중이에요.</p>`}</div>
       <details class="rules-box"><summary>규칙 보기</summary>
       <ul class="rules">
         <li>문제를 맞히면 햄찌가 쳇바퀴를 달려요.</li>
@@ -738,6 +836,7 @@ const COLLECT = { url: "", key: "" };
         <li>도전문제를 뺀 나머지 문제에서 <b>2문제까지 틀려도</b> 통과! 통과하면 다음 스테이지가 열려요.</li>
         <li>⭐ <b>도전문제</b>는 단원마다 2개(2·3스테이지 마지막 문제)예요. 건너뛰어도 통과할 수 있고, 맞히면 햄찌가 멈출 때까지 <b>2배 빠르게</b> 달려요!</li>
         <li>멀리 달릴수록 높은 기록이에요.</li>
+        <li>📘 <b>0단원</b>은 시간 제한 없이 개념 → 예제 → 빈칸 채우기 → 문제 8개 순서로 공부해요. 맞히면 햄찌가 15초 달리고 쉬어요(연속 정답은 이어져요).</li>
         <li>두 번 틀리면 햄찌가 쳇바퀴에서 떨어지면서 <b>해바라기씨</b>를 떨어뜨려요. 다음에 앱을 열면 먼저 찾으러 가요.</li>
       </ul></details>
       ${rec.bestDistance > 0 ? `<p class="small">${stageTitle()} 최고 기록: <b>${fmt(rec.bestDistance)}</b></p>` : ""}
@@ -759,11 +858,11 @@ const COLLECT = { url: "", key: "" };
         </div>
         </details>
       </div>`;
-    $("startBtn").onclick = () => hunt ? startHunt() : startRound(S.round);
+    $("startBtn").onclick = () => hunt ? startHunt() : lessonOf(S.unit, S.stage) ? startLesson() : startRound(S.round);
     panel.querySelectorAll("[data-unit]").forEach(b => b.onclick = () => {
       S.unit = +b.dataset.unit; S.round = 0;
       // 고른 단원에서 아직 통과하지 못한 첫 스테이지를 고른다
-      S.stage = [1, 2, 3].find(st => stageOpen(S.unit, st) && !stageRecord(S.unit, st).passed) || 1;
+      S.stage = unitOf(S.unit).stages.map((_, i) => i + 1).find(st => stageOpen(S.unit, st) && !stageRecord(S.unit, st).passed) || 1;
       renderStart();
     });
     panel.querySelectorAll("[data-stage]").forEach(b => b.onclick = () => { S.stage = +b.dataset.stage; S.round = 0; renderStart(); });
@@ -796,8 +895,10 @@ const COLLECT = { url: "", key: "" };
     startQuestion();
   }
 
-  function startRound(round) {
+  function startRound(round, log) {
     S.mode = "stage";
+    S.lessonLog = log || { lesson: "none", guidedFirst: 0, guidedTotal: 0, reviews: 0 };   // 개념 학습 없이 바로 푸는 판
+    S.lesson = null;
     S.huntDone = true;   // 새로 떨어뜨린 해바라기씨는 다음에 앱을 열 때 찾는다
     scene.classList.remove("hunting");
     setPic("ready");
@@ -811,6 +912,372 @@ const COLLECT = { url: "", key: "" };
     startQuestion();
   }
 
+  // ═════════════════ 0단원 개념 학습 (1.4) ═════════════════
+  // 순서: 개념 화면 2~4개 → 단계별 예제 1~2개 → 안내형 연습(빈칸 채우기) 2개 → 문제 8개.
+  // 시간 제한이 없고, 언제든 [개념 건너뛰기]로 문제로 갈 수 있다. 개념 학습·안내형 연습은 통과·정답 수에 넣지 않고 따로 기록한다.
+  // 숫자 뒤 조사: 끝자리를 읽었을 때 받침(일·삼·육·칠·팔·십)이 있으면 '이에요/과'
+  const hasBat = n => /[013678]$/.test(String(n).replace(/\/\d+$/, ""));
+  const ieyo = n => n + (hasBat(n) ? "이에요" : "예요");
+  const gwa = n => n + (hasBat(n) ? "과" : "와");
+  const fracText = s => esc(s).replace(/(\d+)\/(\d+)/g, '<span class="frac"><span>$1</span><span>$2</span></span>').replace(/\n/g, "<br>");
+  const lessonKey = () => S.unit + "-" + S.stage;
+  function lessonRecord() {
+    return store.lessons[lessonKey()] = store.lessons[lessonKey()] || { started: 0, completed: 0, skipped: 0, reviews: 0 };
+  }
+  function lessonSeq(data, review) {
+    const seq = data.pages.map((_, i) => ({ kind: "page", i })).concat(data.examples.map((_, i) => ({ kind: "example", i })));
+    return review ? seq : seq.concat(data.guided.map((_, i) => ({ kind: "guided", i })), [{ kind: "ready" }]);
+  }
+  function startLesson() {
+    const data = lessonOf(S.unit, S.stage);
+    S.mode = "stage"; S.huntDone = true;
+    scene.classList.remove("hunting");
+    setSpinning(false); setPic("start");
+    $("timer").hidden = true;
+    S.distance = 0; S.streak = 0;
+    S.phase = "lesson";
+    S.lesson = { data, seq: lessonSeq(data, false), i: 0, review: false, shown: {}, guided: {}, seen: 1 };
+    S.lessonLog = { lesson: "skipped", guidedFirst: 0, guidedTotal: 0, reviews: 0 };
+    lessonRecord().started++; save();
+    renderLesson();
+  }
+  function finishLesson(skipped) {
+    const rec = lessonRecord();
+    S.lessonLog.lesson = skipped ? "skipped" : "done";
+    if (skipped) rec.skipped++; else rec.completed++;
+    rec.lastGuided = [S.lessonLog.guidedFirst, S.lessonLog.guidedTotal];
+    save();
+    const log = S.lessonLog;
+    S.lesson = null;
+    startRound(S.round, log);
+  }
+  // 문제를 풀다가 개념 다시 보기
+  function openReview() {
+    const q = S.set[S.index], data = lessonOf(q.unit, q.stage);
+    if (!data || (S.phase !== "question" && S.phase !== "solution")) return;
+    S.prevPhase = S.phase;
+    S.phase = "review";
+    S.lesson = { data, seq: lessonSeq(data, true), i: 0, review: true, shown: {}, guided: {} };
+    if (S.lessonLog && S.mode === "stage") S.lessonLog.reviews++;
+    const k = q.unit + "-" + q.stage;
+    store.lessons[k] = store.lessons[k] || { started: 0, completed: 0, skipped: 0, reviews: 0 };
+    store.lessons[k].reviews++; save();
+    renderLesson();
+  }
+  function closeReview() {
+    S.phase = S.prevPhase || "question";
+    S.lesson = null;
+    renderQuestion();
+  }
+
+  function renderLesson() {
+    const L = S.lesson, step = L.seq[L.i], d = L.data;
+    const counts = { page: d.pages.length, example: d.examples.length, guided: d.guided.length };
+    const names = { page: "📘 개념", example: "✏️ 예제", guided: "🧩 빈칸 채우기", ready: "🐹 준비 완료" };
+    const label = names[step.kind] + (counts[step.kind] ? " " + (step.i + 1) + " / " + counts[step.kind] : "");
+    const dots = L.seq.map((st, j) => `<span class="dot ${j < L.i ? "ok" : j === L.i ? "now" : ""}"></span>`).join("");
+    let body = "", nextOk = true, nextLabel = "다음 →";
+    if (step.kind === "page") {
+      const p = d.pages[step.i];
+      body = `<h2 class="lesson-title">${esc(p.title)}</h2>
+        <div class="lesson-text">${fracText(p.text)}</div>
+        ${p.visual ? `<div class="visual" id="visual">${visual(p.visual)}</div>` : ""}
+        ${p.tip ? `<div class="tip"><span class="tip-ham">🐹</span><span><b>햄찌 팁</b> ${fracText(p.tip)}</span></div>` : ""}`;
+    } else if (step.kind === "example") {
+      const ex = d.examples[step.i], key = "e" + step.i;
+      const n = L.shown[key] = L.shown[key] || 1;
+      body = `<h2 class="lesson-title">예제 ${step.i + 1}</h2>
+        <div class="ex-problem">${fracText(ex.problem)}</div>
+        <ol class="ex-steps">${ex.steps.slice(0, n).map((t, j) => `<li class="${j === n - 1 ? "new" : ""}">${fracText(t)}</li>`).join("")}</ol>
+        ${n < ex.steps.length ? `<div class="btn-row"><button class="btn sub" id="exMore">다음 단계 보기 (${n} / ${ex.steps.length})</button></div>` : `<div class="feedback good show">✓ 풀이 끝! 단계를 차례로 따라가면 어렵지 않아요.</div>`}`;
+      nextOk = L.review || n >= ex.steps.length;
+    } else if (step.kind === "guided") {
+      body = guidedHtml(step.i);
+      const g = L.guided[step.i];
+      nextOk = !!(g && g.done);
+    } else {
+      body = `<h2 class="lesson-title">이제 혼자 풀어 볼 차례예요!</h2>
+        <div class="seed-box">문제 8개 · <b>시간 제한 없음</b><br>문제를 풀다가 막히면 <b>📘 개념 다시 보기</b>를 눌러요.</div>
+        ${S.lessonLog.guidedTotal ? `<p class="small">빈칸 채우기: 처음에 맞힌 빈칸 ${S.lessonLog.guidedFirst} / ${S.lessonLog.guidedTotal} (점수에는 들어가지 않아요)</p>` : ""}`;
+      nextLabel = "문제 풀기 시작";
+    }
+    const isLast = L.i === L.seq.length - 1;
+    panel.innerHTML = `
+      <div class="q-top"><span class="progress">${label}</span><span class="dots">${dots}</span><span class="badge">${esc(L.data.title)}</span></div>
+      ${body}
+      <div class="spacer"></div>
+      <div class="btn-row">
+        ${L.i > 0 ? `<button class="btn sub" id="lsPrev">← 이전</button>` : ""}
+        ${L.review && isLast ? "" : `<button class="btn" id="lsNext" ${nextOk ? "" : "disabled"}>${nextLabel}</button>`}
+      </div>
+      <div class="btn-row">${L.review
+        ? `<button class="btn sub" id="lsBack">문제로 돌아가기</button>`
+        : step.kind !== "ready" ? `<button class="btn sub" id="lsSkip">개념 건너뛰고 바로 문제 풀기 →</button>` : ""}</div>`;
+    const v = step.kind === "page" && d.pages[step.i].visual;
+    if (v) bindVisual($("visual"), v);
+    const on = (id, f) => { const el = $(id); if (el) el.onclick = f; };
+    on("exMore", () => { L.shown["e" + step.i]++; renderLesson(); });
+    on("lsPrev", () => { L.i--; renderLesson(); });
+    on("lsNext", () => {
+      if (step.kind === "ready") return finishLesson(false);
+      L.i++; renderLesson();
+    });
+    on("lsSkip", () => finishLesson(true));
+    on("lsBack", closeReview);
+    if (step.kind === "guided") bindGuided(step.i);
+    updateHud();
+  }
+
+  // ───── 안내형 연습: 풀이 과정의 빈칸 채우기 ─────
+  // 빈칸마다 처음 입력이 맞으면 '처음에 맞힘'. 틀리면 힌트, 두 번 틀리면 답을 보여 주고 다음 빈칸으로. 점수·통과에는 넣지 않는다.
+  function guidedState(gi) {
+    const L = S.lesson, item = L.data.guided[gi];
+    if (!L.guided[gi]) {
+      const blanks = [];
+      item.lines.forEach(line => line.replace(/\[\[(.+?)\]\]/g, (_, a) => blanks.push(a)));
+      L.guided[gi] = { blanks, vals: [], marks: [], cur: 0, tries: 0, input: "", msg: "", done: false };
+    }
+    return L.guided[gi];
+  }
+  function guidedHtml(gi) {
+    const item = S.lesson.data.guided[gi], g = guidedState(gi);
+    let b = 0;
+    const lines = item.lines.map(line => `<div class="g-line">` + line.split(/\[\[.+?\]\]/).map((txt, j, arr) => {
+      let out = esc(txt);
+      if (j < arr.length - 1) {
+        const k = b++;
+        if (k < g.cur || g.done) out += `<span class="blank ${g.marks[k]}">${esc(g.vals[k])}</span>`;
+        else if (k === g.cur) out += `<span class="blank cur" id="gCur">${esc(g.input) || "&nbsp;"}</span>`;
+        else out += `<span class="blank">&nbsp;</span>`;
+      }
+      return out;
+    }).join("") + `</div>`).join("");
+    const keys = ["7", "8", "9", "⌫", "4", "5", "6", "−", "1", "2", "3", ".", "0"];
+    return `<h2 class="lesson-title">빈칸 채우기 연습 ${gi + 1}</h2>
+      <p class="lesson-text">${fracText(item.prompt)}</p>
+      <div class="g-box">${lines}</div>
+      ${g.msg ? `<div class="feedback ${g.msgCls || "note"} show">${esc(g.msg)}</div>` : ""}
+      ${g.tries >= 1 && !g.done ? `<div class="box hint"><div class="box-title">💡 힌트</div>${fracText(item.hint)}</div>` : ""}
+      ${g.done ? `<div class="feedback good show">✓ 빈칸을 모두 채웠어요! 처음에 맞힌 빈칸 ${g.marks.filter(m => m === "ok").length} / ${g.blanks.length}</div>` : `<div class="keypad">` + keys.map(k =>
+        `<button class="key ${/[⌫−.]/.test(k) ? "op" : ""}" data-gkey="${k}" aria-label="${{ "⌫": "지우기", "−": "음수 부호", ".": "소수점" }[k] || k}">${k}</button>`).join("") +
+        `<button class="key ok" data-gkey="ok" style="grid-column: span 3">확인</button></div>`}`;
+  }
+  function bindGuided(gi) { panel.querySelectorAll("[data-gkey]").forEach(b => b.onclick = () => guidedPress(gi, b.dataset.gkey)); }
+  function guidedPress(gi, k) {
+    const g = guidedState(gi);
+    if (g.done) return;
+    if (k === "ok") {
+      const got = parseNumber(g.input), want = parseNumber(g.blanks[g.cur]);
+      if (got.status !== "ok") { g.msg = "빈칸에 들어갈 수를 입력해 주세요."; g.msgCls = "note"; return renderLesson(); }
+      if (sameValue(got, want)) {
+        g.marks[g.cur] = g.tries === 0 ? "ok" : "late"; g.vals[g.cur] = g.blanks[g.cur];
+        g.msg = g.tries === 0 ? "✓ 맞았어요!" : "✓ 이번에는 맞았어요!"; g.msgCls = "good";
+        nextBlank(g);
+      } else if (g.tries === 0) {
+        g.tries = 1; g.input = ""; g.msg = "✗ 다시 생각해 봐요. 아래 힌트를 보세요."; g.msgCls = "bad";
+      } else {
+        g.marks[g.cur] = "shown"; g.vals[g.cur] = g.blanks[g.cur];
+        g.msg = "괜찮아요. 이 빈칸은 " + ieyo(g.blanks[g.cur]) + ". 다음 빈칸으로 가요."; g.msgCls = "note";
+        nextBlank(g);
+      }
+      return renderLesson();
+    }
+    if (k === "⌫") g.input = g.input.slice(0, -1);
+    else if (k === "−") g.input = g.input === "" ? "−" : g.input === "−" ? "" : g.input;
+    else if (k === ".") { if (/\d$/.test(g.input) && !g.input.includes(".")) g.input += "."; }
+    else if (/^\d$/.test(k) && g.input.length < 10) g.input += k;
+    const cur = $("gCur"); if (cur) cur.innerHTML = esc(g.input) || "&nbsp;";
+  }
+  function nextBlank(g) {
+    g.cur++; g.tries = 0; g.input = "";
+    if (g.cur >= g.blanks.length) {
+      g.done = true;
+      S.lessonLog.guidedTotal += g.blanks.length;
+      S.lessonLog.guidedFirst += g.marks.filter(m => m === "ok").length;
+    }
+  }
+
+  // ───── 시각 자료 (SVG와 버튼으로 움직이는 그림) ─────
+  const C = { fill: "#e8955a", fill2: "#6fbfae", both: "#b5523b", empty: "#fffdf8", line: "#cdbb9c", ink: "#3d3326", muted: "#7a6c5a" };
+  function barSvg(n, k, w = 300, h = 34, color = C.fill) {
+    let r = "";
+    for (let i = 0; i < n; i++) r += `<rect x="${(i * w / n).toFixed(2)}" y="1" width="${(w / n).toFixed(2)}" height="${h - 2}" fill="${i < k ? color : C.empty}" stroke="${C.ink}" stroke-width="1.5"/>`;
+    return `<svg class="bar-svg" viewBox="-2 0 ${w + 4} ${h}" role="img" aria-label="${n}칸 중 ${k}칸 색칠">${r}</svg>`;
+  }
+  function visual(v) {
+    switch (v.type) {
+      case "fracBars":
+        return `<div class="vbars">` + v.bars.map(b => `<div class="vbar"><span class="vop">${b.op ? esc(b.op) : ""}</span>${barSvg(b.n, b.k)}<span class="vlab">${fracText(b.label || "")}</span></div>`).join("") + `</div>`;
+      case "equiv":
+        return `<div class="vbars"><div class="vbar"><span class="vop"></span>${barSvg(v.n, v.k)}<span class="vlab">${fracText(v.k + "/" + v.n)}</span></div>
+          <div class="vbar"><span class="vop">=</span><span id="eqBar">${barSvg(v.n, v.k, 300, 34, C.fill2)}</span><span class="vlab" id="eqLab">${fracText(v.k + "/" + v.n)}</span></div></div>
+          <div class="btn-row v-ctrl"><button class="mini-btn" id="eqMore">조각을 2배로 잘게 나누기</button><button class="mini-btn" id="eqReset">처음으로</button></div>
+          <p class="small v-note" id="eqNote">분모와 분자에 같은 수를 곱해 보세요.</p>`;
+      case "area": {
+        const W = 260, H = 200, cw = W / v.cols, ch = H / v.rows;
+        let r = "";
+        for (let y = 0; y < v.rows; y++) for (let x = 0; x < v.cols; x++) {
+          const inA = x < v.a, inB = y < v.b;
+          r += `<rect x="${(x * cw).toFixed(2)}" y="${(y * ch).toFixed(2)}" width="${cw.toFixed(2)}" height="${ch.toFixed(2)}" fill="${inA && inB ? C.both : inA ? "#f6c9a7" : inB ? "#bfe3da" : C.empty}" stroke="${C.ink}" stroke-width="${v.cols > 5 ? 0.6 : 1.4}"/>`;
+        }
+        return `<div class="v-area"><svg viewBox="-2 -2 ${W + 4} ${H + 4}" role="img" aria-label="넓이 모델">${r}</svg>
+          <div class="v-legend"><span><i style="background:#f6c9a7"></i>가로 ${fracText(v.labelA)}</span><span><i style="background:#bfe3da"></i>세로 ${fracText(v.labelB)}</span>
+          <span><i style="background:${C.both}"></i>겹친 칸 ${v.a * v.b} / ${v.cols * v.rows}</span></div></div>`;
+      }
+      case "formula":
+        return `<div class="v-formula">${v.lines.map(l => `<div>${fracText(l)}</div>`).join("")}</div>`;
+      case "wholes": {
+        let k = 0;
+        return `<div class="vbars">` + Array.from({ length: v.wholes }, (_, w) => {
+          const cells = Array.from({ length: v.n }, () => `<span class="piece">${++k}</span>`).join("");
+          return `<div class="vbar"><span class="vop">${w + 1}</span><span class="pieces" style="grid-template-columns: repeat(${v.n}, 1fr)">${cells}</span><span class="vlab">${fracText("1/" + v.n)} × ${v.n}</span></div>`;
+        }).join("") + `</div><p class="small v-note">${fracText("1/" + v.n)} 조각이 모두 ${v.wholes * v.n}개 → ${v.wholes} ÷ ${fracText("1/" + v.n)} = ${v.wholes * v.n}</p>`;
+      }
+      case "place":
+        return `<div id="pvBox"></div><div class="btn-row v-ctrl"><button class="mini-btn" id="pvMul">× 10</button><button class="mini-btn" id="pvDiv">÷ 10</button><button class="mini-btn" id="pvReset">처음으로</button></div>`;
+      case "column":
+        return `<div class="v-column">${v.rows.map((r, i) => {
+          const sign = /^[+−-]/.test(r) ? r[0] : "", num = r.replace(/^[+−-]/, "");
+          const [ip, fp = ""] = num.split(".");
+          return `<div class="col-row ${i === v.rows.length - 1 ? "sum" : ""}"><span class="c-sign">${esc(sign)}</span><span class="c-int">${esc(ip)}</span><span class="c-dot">.</span><span class="c-frac">${esc(fp)}</span></div>`;
+        }).join("")}</div>`;
+      case "arrays":
+        return `<div class="btn-row v-ctrl" id="arrBtns">${divisorsOf(v.n).filter(a => a * a <= v.n).map(a => `<button class="mini-btn" data-arr="${a}">${a} × ${v.n / a}</button>`).join("")}</div><div id="arrBox"></div>`;
+      case "multiples": {
+        const W = 520, pad = 16, x = n => pad + n * (W - 2 * pad) / v.max;
+        let s = `<line x1="${pad}" y1="40" x2="${W - pad}" y2="40" stroke="${C.ink}" stroke-width="2"/>`;
+        for (let n = 0; n <= v.max; n++) {
+          const ma = n > 0 && n % v.a === 0, mb = v.b && n > 0 && n % v.b === 0;
+          s += `<line x1="${x(n)}" y1="35" x2="${x(n)}" y2="45" stroke="${C.line}"/>`;
+          if (ma) s += `<circle cx="${x(n)}" cy="24" r="7" fill="${C.fill}"/>`;
+          if (mb) s += `<circle cx="${x(n)}" cy="56" r="7" fill="${C.fill2}"/>`;
+          if (ma || mb || n === 0) s += `<text x="${x(n)}" y="${mb && ma ? 84 : 80}" font-size="${ma && mb ? 15 : 12}" font-weight="${ma && mb ? 900 : 600}" text-anchor="middle" fill="${ma && mb ? C.both : C.muted}">${n}</text>`;
+        }
+        return `<div class="v-line"><svg viewBox="0 0 ${W} 92" role="img" aria-label="${v.a}${v.b ? "와 " + v.b : ""}의 배수">${s}</svg>
+          <div class="v-legend"><span><i style="background:${C.fill}"></i>${v.a}의 배수</span>${v.b ? `<span><i style="background:${C.fill2}"></i>${v.b}의 배수</span><span><b style="color:${C.both}">굵은 수</b> 공배수</span>` : ""}</div></div>`;
+      }
+      case "compare": {
+        const da = divisorsOf(v.a), db = divisorsOf(v.b), g = Math.max(...da.filter(x => db.includes(x)));
+        const row = (n, list, other) => `<div class="cmp-row"><b>${n}의 약수</b>${list.map(x => `<span class="chip ${other.includes(x) ? "common" : ""} ${x === g ? "max" : ""}">${x}</span>`).join("")}</div>`;
+        return `<div class="v-compare">${row(v.a, da, db)}${row(v.b, db, da)}<p class="small v-note">색칠한 수: 공약수 · 테두리: 최대공약수 ${g}</p></div>`;
+      }
+      case "line": case "mover": {
+        return `<div class="v-line" id="lineBox">${lineSvg(v, v.type === "mover" ? v.start : null, v.points || [])}</div>` + (v.type === "mover"
+          ? `<div class="btn-row v-ctrl"><button class="mini-btn" id="mvLeft">◀ 왼쪽으로 1 (−1 더하기)</button><button class="mini-btn" id="mvRight">오른쪽으로 1 (+1 더하기) ▶</button><button class="mini-btn" id="mvReset">처음으로</button></div><p class="small v-note" id="mvNote"></p>` : "");
+      }
+      case "table":
+        return `<table class="v-table"><thead><tr>${v.head.map(h => `<th>${esc(h)}</th>`).join("")}</tr></thead><tbody>${v.rows.map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+      case "steps":
+        return `<div class="v-steps" id="stBox"></div><div class="btn-row v-ctrl"><button class="mini-btn" id="stNext">다음 계산 ▶</button><button class="mini-btn" id="stReset">처음부터</button></div>`;
+      case "tape": {
+        const u = 44, row = (n, color, lab) => `<div class="vbar"><span class="tape" style="width:${n * u}px; grid-template-columns: repeat(${n}, 1fr)">${"<span></span>".repeat(n)}</span><span class="vlab">${esc(lab)}</span></div>`;
+        return `<div class="vbars tapes">${row(v.a, C.fill, v.labelA)}${row(v.b, C.fill2, v.labelB).replace('class="tape"', 'class="tape base"')}</div>`;
+      }
+      case "percent":
+        return `<div class="v-percent"><div class="pgrid" id="pGrid">${"<span></span>".repeat(100)}</div>
+          <div><input type="range" min="0" max="100" value="${v.value}" id="pRange" aria-label="백분율"><p class="v-formula small-f" id="pText"></p></div></div>`;
+    }
+    return "";
+  }
+  const divisorsOf = n => Array.from({ length: n }, (_, i) => i + 1).filter(d => n % d === 0);
+  function lineSvg(v, pos, points, from) {
+    const W = 520, pad = 22, x = n => pad + (n - v.min) * (W - 2 * pad) / (v.max - v.min);
+    let s = `<line x1="${pad - 10}" y1="46" x2="${W - pad + 10}" y2="46" stroke="${C.ink}" stroke-width="2"/>`;
+    for (let n = v.min; n <= v.max; n++) {
+      s += `<line x1="${x(n)}" y1="40" x2="${x(n)}" y2="52" stroke="${n === 0 ? C.ink : C.line}" stroke-width="${n === 0 ? 2.5 : 1.5}"/>`;
+      s += `<text x="${x(n)}" y="72" font-size="14" text-anchor="middle" font-weight="${n === 0 ? 900 : 600}" fill="${n < 0 ? C.both : n > 0 ? "#2f8a5b" : C.ink}">${n > 0 ? "+" + n : n < 0 ? "−" + -n : 0}</text>`;
+    }
+    points.forEach(p => s += `<circle cx="${x(p)}" cy="46" r="8" fill="${C.fill}" stroke="#fff" stroke-width="2"/><text x="${x(p)}" y="28" font-size="15" font-weight="800" text-anchor="middle" fill="${C.ink}">${p < 0 ? "−" + -p : "+" + p}</text>`);
+    if (pos !== null && pos !== undefined) {
+      if (from !== undefined && from !== pos) s += `<path d="M${x(from)} 34 Q ${(x(from) + x(pos)) / 2} 6 ${x(pos)} 34" fill="none" stroke="${pos < from ? C.both : "#2f8a5b"}" stroke-width="3" marker-end="url(#arr)"/>`;
+      s += `<circle cx="${x(pos)}" cy="46" r="11" fill="${C.fill2}" stroke="#fff" stroke-width="3"/>`;
+    }
+    return `<svg viewBox="0 0 ${W} 84" role="img" aria-label="수직선"><defs><marker id="arr" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="${C.muted}"/></marker></defs>${s}</svg>`;
+  }
+  function bindVisual(box, v) {
+    if (!box) return;
+    const q = id => box.querySelector("#" + id);
+    if (v.type === "equiv") {
+      let m = 1;
+      const paint = () => {
+        q("eqBar").innerHTML = barSvg(v.n * m, v.k * m, 300, 34, C.fill2);
+        q("eqLab").innerHTML = fracText(v.k * m + "/" + v.n * m);
+        q("eqNote").innerHTML = m === 1 ? "분모와 분자에 같은 수를 곱해 보세요." : fracText(`${v.k}/${v.n} = (${v.k}×${m})/(${v.n}×${m}) = ${v.k * m}/${v.n * m}`) + " · 색칠한 크기는 그대로!";
+        q("eqMore").disabled = v.n * m * 2 > v.max;
+      };
+      q("eqMore").onclick = () => { m *= 2; paint(); };
+      q("eqReset").onclick = () => { m = 1; paint(); };
+      paint();
+    } else if (v.type === "place") {
+      const names = ["백", "십", "일", "소수 첫째", "소수 둘째", "소수 셋째"];
+      const digits0 = v.value.replace(".", ""), int0 = v.value.split(".")[0].length;
+      let shift = 0;
+      const paint = () => {
+        const intLen = int0 + shift;   // 소수점 왼쪽 자리 수
+        const cells = names.map((_, c) => { const idx = c - (3 - intLen); return idx >= 0 && idx < digits0.length ? digits0[idx] : (c === 2 && idx < 0 ? "0" : ""); });
+        let txt = intLen <= 0 ? "0." + "0".repeat(-intLen) + digits0 : digits0.slice(0, intLen) + (digits0.length > intLen ? "." + digits0.slice(intLen) : "0".repeat(Math.max(0, intLen - digits0.length)));
+        txt = txt.replace(/^0+(?=\d)/, "");
+        box.querySelector("#pvBox").innerHTML = `<table class="v-table pv"><thead><tr>${names.map((n, c) => `<th class="${c === 2 ? "unit" : ""}">${n}</th>`).join("")}</tr></thead>
+          <tbody><tr>${cells.map((d, c) => `<td class="${c === 2 ? "unit" : ""}">${d}</td>`).join("")}</tr></tbody></table><div class="v-formula">${txt}</div>`;
+        q("pvMul").disabled = intLen >= 3; q("pvDiv").disabled = digits0.length - intLen >= 3;
+      };
+      q("pvMul").onclick = () => { shift++; paint(); };
+      q("pvDiv").onclick = () => { shift--; paint(); };
+      q("pvReset").onclick = () => { shift = 0; paint(); };
+      paint();
+    } else if (v.type === "arrays") {
+      const show = a => {
+        const b = v.n / a, r = 13, gap = 32, W = Math.max(a, b) <= 12 ? b * gap + 10 : 400;
+        let s = "";
+        for (let y = 0; y < a; y++) for (let x = 0; x < b; x++) s += `<circle cx="${20 + x * gap}" cy="${20 + y * gap}" r="${r}" fill="${C.fill}"/>`;
+        box.querySelector("#arrBox").innerHTML = `<svg viewBox="0 0 ${W + 20} ${a * gap + 10}" style="max-height:${Math.min(170, a * 34 + 10)}px" role="img" aria-label="${a}줄 ${b}개">${s}</svg>
+          <p class="small v-note">${a}줄 × ${b}개 = ${v.n} → ${gwa(a)} ${b}${hasBat(b) ? "은" : "는"} ${v.n}의 약수</p>`;
+        box.querySelectorAll("[data-arr]").forEach(btn => btn.classList.toggle("on", +btn.dataset.arr === a));
+      };
+      box.querySelectorAll("[data-arr]").forEach(btn => btn.onclick = () => show(+btn.dataset.arr));
+      show(divisorsOf(v.n).filter(a => a * a <= v.n).pop());
+    } else if (v.type === "mover") {
+      let pos = v.start, prev;
+      const paint = () => {
+        q("lineBox").innerHTML = lineSvg(v, pos, [], prev);
+        const moved = pos - v.start;
+        q("mvNote").textContent = `지금 위치: ${pos > 0 ? "+" + pos : pos < 0 ? "−" + -pos : 0}` + (moved ? ` (시작 +${v.start}에서 ${moved > 0 ? "+" + moved : "(−" + -moved + ")"}만큼 더함)` : " (시작)");
+        q("mvLeft").disabled = pos <= v.min; q("mvRight").disabled = pos >= v.max;
+      };
+      q("mvLeft").onclick = () => { prev = pos; pos--; paint(); };
+      q("mvRight").onclick = () => { prev = pos; pos++; paint(); };
+      q("mvReset").onclick = () => { pos = v.start; prev = undefined; paint(); };
+      paint();
+    } else if (v.type === "steps") {
+      let k = 0;
+      const mark = (expr, part) => { const i = expr.indexOf(part); return i < 0 ? esc(expr) : esc(expr.slice(0, i)) + `<mark>${esc(part)}</mark>` + esc(expr.slice(i + part.length)); };
+      const paint = () => {
+        let h = "", expr = v.expr;
+        for (let j = 0; j < k; j++) {
+          const [part, res, next] = v.steps[j];
+          h += `<div class="st-line done">${"①②③④⑤"[j]} ${esc(part.replace(/[()]/g, ""))} = ${esc(res)}</div>`;
+          expr = next;
+        }
+        h += k < v.steps.length ? `<div class="st-expr">${mark(expr, v.steps[k][0])}</div><p class="small">색칠한 부분을 먼저 계산해요.</p>` : `<div class="st-expr">답: <b>${esc(expr)}</b></div>`;
+        q("stBox").innerHTML = h;
+        q("stNext").disabled = k >= v.steps.length;
+      };
+      q("stNext").onclick = () => { k++; paint(); };
+      q("stReset").onclick = () => { k = 0; paint(); };
+      paint();
+    } else if (v.type === "percent") {
+      const cells = box.querySelectorAll("#pGrid span"), range = q("pRange");
+      const paint = () => {
+        const p = +range.value;
+        cells.forEach((c, i) => c.classList.toggle("on", i < p));
+        const dec = (p / 100).toString();
+        q("pText").innerHTML = `100칸 중 ${p}칸 = ${fracText(p + "/100")} = ${dec} = <b>${p}%</b>`;
+      };
+      range.oninput = paint;
+      paint();
+    }
+  }
+
   function startQuestion() {
     const q = S.set[S.index];
     S.phase = "question";
@@ -819,7 +1286,7 @@ const COLLECT = { url: "", key: "" };
     S.limit = TIME_LIMIT[q.level] || 30;
     S.qStart = performance.now();
     S.timedOut = false;
-    $("timer").hidden = S.mode !== "stage";   // 해바라기씨 찾기는 시간 제한 없이 천천히
+    $("timer").hidden = S.mode !== "stage" || isFree();   // 해바라기씨 찾기와 0단원은 시간 제한 없이 천천히
     $("timerLabel").textContent = isChallenge(q)
       ? "⭐ 도전문제 · " + S.limit / 60 + "분 안에 맞히면 2배 빠르게 달려요"
       : "난이도 " + q.level + " · " + (S.limit >= 60 ? S.limit / 60 + "분" : S.limit + "초") + " 안에 맞히면 계속 달려요";
@@ -894,6 +1361,7 @@ const COLLECT = { url: "", key: "" };
     const skip = challenge && S.phase === "question"
       ? `<div class="btn-row"><button class="btn sub" id="skipBtn">도전 건너뛰기 →</button></div>` : "";
 
+    const canReview = !!lessonOf(q.unit, q.stage) && (S.phase === "question" || S.phase === "solution");
     panel.innerHTML = `
       <div class="q-top">
         <span class="progress">${S.mode === "hunt" ? "🌻 해바라기씨 찾기 " : ""}${S.index + 1} / ${S.set.length}</span>
@@ -901,6 +1369,7 @@ const COLLECT = { url: "", key: "" };
         <span class="badge ${isChallenge(q) ? "top" : ""}">${isChallenge(q) ? "⭐ 도전" : q.level}</span>
       </div>
       ${intro}
+      ${canReview ? `<div class="review-row"><button class="mini-btn" id="reviewBtn" type="button">📘 개념 다시 보기</button><span class="small">시간 제한 없음 · 점수에 영향 없어요</span></div>` : ""}
       <p class="q-text">${multiline(q.question)}</p>
       ${body}
       ${extra}
@@ -910,6 +1379,7 @@ const COLLECT = { url: "", key: "" };
     panel.querySelectorAll("[data-key]").forEach(b => b.onclick = () => press(b.dataset.key));
     const nb = $("nextBtn"); if (nb) nb.onclick = nextQuestion;
     const sb = $("skipBtn"); if (sb) sb.onclick = skipChallenge;
+    const rb = $("reviewBtn"); if (rb) rb.onclick = openReview;
     renderAnswerBox();
   }
 
@@ -953,6 +1423,7 @@ const COLLECT = { url: "", key: "" };
       S.streak = keepGoing ? S.streak + 1 : 1;
       S.bestStreak = Math.max(S.bestStreak, S.streak);
       setSpinning(true);
+      S.runUntil = isFree() ? performance.now() + FREE_RUN * 1000 : 0;
       if (isChallenge(q)) S.boost = true;   // 도전 성공: 멈출 때까지 2배 속도
       S.results[S.index] = { id: q.id, tag: q.tag, correct: true, usedHint: S.attempt > 0, challenge: isChallenge(q) };
       S.phase = "feedback";
@@ -1090,6 +1561,7 @@ const COLLECT = { url: "", key: "" };
       ${S.newSeeds ? `<div class="seed-box">햄찌가 쳇바퀴에서 떨어지면서 해바라기씨 ${S.newSeeds}개를 떨어뜨렸어요. 다음에 앱을 열면 찾으러 가요!
           <span class="seeds">${seeds(S.newSeeds)}</span></div>` : ""}
       ${missed.length ? `<p class="small">틀린 문제: ${missed.map(r => esc(r.id) + "(" + esc(r.tag) + ")").join(", ")}</p>` : ""}
+      ${lessonOf(S.unit, S.stage) ? `<p class="small">📘 개념 학습: <b>${{ done: "끝까지 공부함", skipped: "건너뜀", none: "이번 판은 바로 풀기" }[S.lessonLog.lesson]}</b>${S.lessonLog.guidedTotal ? ` · 빈칸 채우기 처음에 맞힘 ${S.lessonLog.guidedFirst} / ${S.lessonLog.guidedTotal}` : ""}${S.lessonLog.reviews ? ` · 개념 다시 보기 ${S.lessonLog.reviews}번` : ""} <span class="small">(점수와 통과에는 들어가지 않아요)</span></p>` : ""}
       <div class="spacer"></div>
       <div class="send-line" id="sendLine"></div>
       <div class="btn-row">
@@ -1105,6 +1577,12 @@ const COLLECT = { url: "", key: "" };
 
   // 물리 키보드(시험용): 숫자, x/*, ^, Backspace, Enter, 1~4로 보기 선택
   document.addEventListener("keydown", e => {
+    if (S.phase === "lesson" && S.lesson && S.lesson.seq[S.lesson.i].kind === "guided") {   // 빈칸 채우기
+      const gi = S.lesson.seq[S.lesson.i].i;
+      const k = /^\d$/.test(e.key) ? e.key : { "-": "−", ".": ".", Backspace: "⌫", Enter: "ok" }[e.key];
+      if (k) { e.preventDefault(); guidedPress(gi, k); }
+      return;
+    }
     if (S.phase !== "question") return;
     const q = S.set[S.index];
     if (q.type === "객관식") {

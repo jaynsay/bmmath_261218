@@ -10,7 +10,8 @@ const OUT = join(BUILD, "..", "index.html");
 const Js = s => JSON.stringify(String(s)).replace(/[<>'&]/g, c => "\\u00" + c.charCodeAt(0).toString(16).padStart(2, "0"));
 
 const lines = [], counts = [];
-for (let unit = 1; unit <= 8; unit++) {
+// 0단원(수학 기초 체력 기르기)은 questions_u0.json
+for (let unit = 0; unit <= 8; unit++) {
   const file = join(BUILD, unit === 1 ? "questions.json" : `questions_u${unit}.json`);
   if (!existsSync(file)) continue;
   const items = JSON.parse(readFileSync(file, "utf8").replace(/^\uFEFF/, ""));
@@ -37,8 +38,11 @@ const media = {
   __FAVICON__: uri("favicon.png", "image/png"),
   __TOUCH_ICON__: uri("touch_icon.png", "image/png"),
 };
+// 0단원 개념 학습(개념 화면·예제·안내형 연습): make_u0_lessons.py가 만든 JSON을 그대로 넣는다
+const lessons = readFileSync(join(BUILD, "lessons_u0.json"), "utf8").replace(/^\uFEFF/, "").trimEnd();
 let html = readFileSync(join(BUILD, "app_template.html"), "utf8").replace(/^\uFEFF/, "");
 html = html.split("__QUESTION_DATA__").join(data);
+html = html.split("__LESSON_DATA__").join(lessons);
 for (const [k, v] of Object.entries(media)) html = html.split(k).join(v);
 const left = html.match(/__[A-Z_]+__/);
 if (left) throw new Error("채우지 못한 자리: " + left[0]);

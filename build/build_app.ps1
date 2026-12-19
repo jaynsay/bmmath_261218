@@ -8,8 +8,8 @@ $ErrorActionPreference = 'Stop'
 function Js([string]$s) { return (ConvertTo-Json $s) }
 $lines = New-Object System.Collections.Generic.List[string]
 $counts = @()
-# 단원별 문항 파일: 1단원 questions.json, 2~8단원 questions_u2.json … questions_u8.json (없는 단원은 '준비 중'으로 보인다)
-foreach ($unit in 1..8) {
+# 단원별 문항 파일: 0단원 questions_u0.json, 1단원 questions.json, 2~8단원 questions_u2.json … questions_u8.json (없는 단원은 '준비 중'으로 보인다)
+foreach ($unit in 0..8) {
     $file = Join-Path $BuildDir $(if ($unit -eq 1) { 'questions.json' } else { "questions_u$unit.json" })
     if (-not (Test-Path -LiteralPath $file)) { continue }
     $items = ConvertFrom-Json (Get-Content -LiteralPath $file -Raw -Encoding UTF8)
@@ -39,6 +39,9 @@ $media = [ordered]@{
 }
 $html = [IO.File]::ReadAllText((Join-Path $BuildDir 'app_template.html'), [Text.Encoding]::UTF8)
 $html = $html.Replace('__QUESTION_DATA__', $data)
+# 0단원 개념 학습(개념 화면·예제·안내형 연습): make_u0_lessons.py가 만든 JSON을 그대로 넣는다
+$lessons = [IO.File]::ReadAllText((Join-Path $BuildDir 'lessons_u0.json'), [Text.Encoding]::UTF8).TrimStart([char]0xFEFF).TrimEnd()
+$html = $html.Replace('__LESSON_DATA__', $lessons)
 foreach ($k in $media.Keys) { $html = $html.Replace($k, $media[$k]) }
 if ($html -match '__[A-Z_]+__') { throw "채우지 못한 자리: $($Matches[0])" }
 [IO.File]::WriteAllText($OutPath, $html, (New-Object Text.UTF8Encoding $false))

@@ -6,10 +6,10 @@ module.exports = function makeGas(codePath, key = "TESTKEY123") {
   const cache = new Map();
   const sheet = {
     getName: () => "학습결과",
-    getLastRow: () => rows.length,
+    getLastRow: () => rows.length, getLastColumn: () => rows[0] ? rows[0].length : 0,
     appendRow: r => rows.push(r),
     setFrozenRows() {}, getRange: (r, c, nr, nc) => ({
-      setFontWeight() { return this; },
+      setFontWeight() { return this; }, setValues(v) { rows[r - 1] = v[0]; return this; },
       createTextFinder: text => ({ matchEntireCell() { return this; },
         findNext: () => rows.slice(r - 1, r - 1 + nr).some(row => String(row[c - 1]) === text) ? {} : null }),
     }),

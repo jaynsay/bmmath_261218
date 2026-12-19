@@ -7,7 +7,7 @@ const base = () => ({ rid: "11111111-aaaa-4bbb-8ccc-000000000001", learnerId: "H
   firstTry: 5, afterHint: 1, wrong: 1, skipped: 1, passed: true, weak: ["소인수분해", "거듭제곱"],
   endedAt: "2026-12-19T01:02:03.456Z", app: "1.3" });
 let n = 0; const t = (name, fn) => { fn(); n++; console.log("✓", name); };
-t("setup이 머리글을 만들고 키를 로그한다", () => { gas.ctx.setup(); assert.equal(gas.rows.length, 1); assert.equal(gas.rows[0][0], "받은 시각"); assert.equal(gas.rows[0].length, 18); });
+t("setup이 머리글을 만들고 키를 로그한다", () => { gas.ctx.setup(); assert.equal(gas.rows.length, 1); assert.equal(gas.rows[0][0], "받은 시각"); assert.equal(gas.rows[0].length, 22); assert.equal(gas.rows[0][17], "기록 ID"); });
 t("doGet은 시트 내용을 주지 않는다", () => assert.deepEqual(gas.get(), { ok: true, service: "hamzzi-collect" }));
 t("키가 없거나 틀리면 거절", () => {
   assert.equal(gas.post({ record: base() }).error, "unauthorized");
@@ -46,4 +46,21 @@ t("학습번호당 10분 60건 제한", () => {
   assert.equal(r.error, "rate_limited");
 });
 t("빈 취약 개념도 받는다", () => { const r = gas.post({ key: "TESTKEY123", record: Object.assign(base(), { rid: "44444444-dddd-4eee-8fff-000000000001", weak: [], firstTry: 8, afterHint: 0, wrong: 0, skipped: 0 }) }); assert.equal(r.ok, true); assert.equal(gas.rows[2][14], ""); });
+
+t("1.3 앱 기록(개념 학습 칸 없음)도 받는다", () => { const r = gas.post({ key: "TESTKEY123", record: Object.assign(base(), { rid: "55555555-eeee-4fff-8aaa-000000000001" }) }); assert.equal(r.ok, true); const row = gas.rows[gas.rows.length - 1]; assert.equal(row[17], "55555555-eeee-4fff-8aaa-000000000001"); assert.equal(row[18], ""); });
+t("0단원 7스테이지 + 개념 학습 칸", () => {
+  const rec = Object.assign(base(), { rid: "66666666-ffff-4aaa-8bbb-000000000001", unit: 0, unitName: "수학 기초 체력 기르기", stage: 7, stageName: "비, 비율, 백분율", firstTry: 6, afterHint: 1, wrong: 1, skipped: 0, lesson: "done", guidedFirst: 4, guidedTotal: 5, reviews: 2 });
+  assert.equal(gas.post({ key: "TESTKEY123", record: rec }).ok, true);
+  const row = gas.rows[gas.rows.length - 1];
+  assert.deepEqual(row.slice(18), ["끝까지 학습", 4, 5, 2]); assert.equal(row[3], 0); assert.equal(row[5], 7);
+});
+const bad2 = (name, patch, err) => t("거절: " + name, () => {
+  const before = gas.rows.length;
+  const res = gas.post({ key: "TESTKEY123", record: Object.assign(base(), { rid: "77777777-aaaa-4bbb-8ccc-" + String(++n).padStart(12, "0") }, patch) });
+  assert.equal(res.ok, false); assert.match(res.error, err); assert.equal(gas.rows.length, before);
+});
+bad2("1단원 4스테이지", { unit: 1, stage: 4 }, /stage/);
+bad2("0단원 8스테이지", { unit: 0, stage: 8 }, /stage/);
+bad2("개념 학습 값 이상", { lesson: "maybe" }, /lesson/);
+bad2("처음 정답 > 빈칸 수", { guidedFirst: 6, guidedTotal: 5 }, /guided/);
 console.log("Apps Script 단위 테스트 통과:", n);
