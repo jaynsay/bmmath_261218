@@ -68,11 +68,13 @@ module.exports = function makeGas(codePath, opts = {}) {
       }),
     },
     PropertiesService: { getScriptProperties: () => ({ getProperty: k => props[k] ?? null, setProperty: (k, v) => { props[k] = v; } }) },
-    CacheService: { getScriptCache: () => ({ get: k => cache.has(k) ? cache.get(k) : null, put: (k, v) => cache.set(k, v) }) },
+    CacheService: { getScriptCache: () => ({ get: k => cache.has(k) ? cache.get(k) : null, put: (k, v) => cache.set(k, v), remove: k => cache.delete(k) }) },
     LockService: { getScriptLock: () => ({ tryLock: () => true, waitLock() {}, releaseLock() {} }) },
     ContentService: { MimeType: { JSON: "json" }, createTextOutput: s => ({ setMimeType() { return this; }, text: s }) },
     Utilities: {
       getUuid: () => require("crypto").randomUUID(),
+      DigestAlgorithm: { SHA_256: "sha256" }, Charset: { UTF_8: "utf8" },
+      computeDigest: (alg, text) => Array.from(require("crypto").createHash(alg).update(text, "utf8").digest()).map(b => (b > 127 ? b - 256 : b)),   // Apps Script처럼 부호 있는 바이트
       formatDate: (d, tz, f) => { const k = new Date(d.getTime() + 9 * 3600e3); const ymd = `${k.getUTCFullYear()}-${pad(k.getUTCMonth() + 1)}-${pad(k.getUTCDate())}`; return f.includes("HH") ? `${ymd} ${pad(k.getUTCHours())}:${pad(k.getUTCMinutes())}` : ymd; },
     },
     Session: { getScriptTimeZone: () => "Asia/Seoul" },
