@@ -5,6 +5,7 @@ from openpyxl.styles import Alignment, Font, PatternFill, Border, Side
 HERE = os.path.dirname(os.path.abspath(__file__))
 Q = json.load(open(os.path.join(HERE, "questions_u0.json"), encoding="utf-8"))
 LS = json.load(open(os.path.join(HERE, "lessons_u0.json"), encoding="utf-8"))
+RV = json.load(open(os.path.join(HERE, "review_u0.json"), encoding="utf-8"))   # 검수 결과 (make_u0.py 수정 내역)
 STAGES = ["분수의 덧셈과 뺄셈", "분수의 곱셈과 나눗셈", "소수의 사칙연산", "약수와 배수", "양수와 음수의 부호 및 연산", "괄호와 혼합계산의 연산 순서", "비, 비율, 백분율"]
 wb = Workbook()
 head = Font(bold=True); wrap = Alignment(wrap_text=True, vertical="top")
@@ -15,6 +16,7 @@ ws = wb.active; ws.title = "안내"
 for line in [
     "햄찌 키우기 0단원 수학 기초 체력 기르기 문항 초안 (검수용)",
     "작성: Claude 초안 · 2026-12-19 · 기초학력 진단검사 대비·선행 학습 결손 보완",
+    "검수: 2026-12-19 교사 요청으로 Claude가 대신 검수 — 168문항 모두 다시 풀고(식 문제 93개는 문제 글로 독립 재계산), 용어·난도·오답 보기·힌트·풀이와 개념 학습 56항목을 확인했습니다. 결과는 각 시트의 노란 칸.",
     "",
     "구성",
     "7스테이지 × 원래 문제 8개 × (원래 + 유사 A·B) = 168문항. 난이도 하 126(75%), 중 42(25%), 도전문제 없음.",
@@ -41,7 +43,7 @@ ws.append(H)
 for r in Q:
     no, lv, tag, q, ch, ans, grade, hint, sol = r
     ch = (ch + [None] * 4)[:4]
-    ws.append([no, int(no[1]), "유사A" if no.endswith("A") else "유사B" if no.endswith("B") else "원래", "객관식" if r[4] else "단답형", lv, tag, q, *ch, ans, grade or "보기 선택", hint, sol, None, None])
+    ws.append([no, int(no[1]), "유사A" if no.endswith("A") else "유사B" if no.endswith("B") else "원래", "객관식" if r[4] else "단답형", lv, tag, q, *ch, ans, grade or "보기 선택", hint, sol, *RV["items"][no]])
 for c in ws[1]: c.font = head; c.fill = fill_h; c.border = thin
 for row in ws.iter_rows(min_row=2):
     for c in row: c.alignment = wrap; c.border = thin
@@ -54,11 +56,11 @@ ws = wb.create_sheet("개념 학습")
 ws.append(["스테이지", "구분", "순서", "제목·문제", "내용", "시각 자료", "검수 결과", "검수 메모"])
 for L in LS:
     for i, p in enumerate(L["pages"], 1):
-        ws.append([L["stage"], "개념 화면", i, p["title"], p["text"] + ("\n[햄찌 팁] " + p["tip"] if p.get("tip") else ""), p.get("visual", {}).get("type", ""), None, None])
+        ws.append([L["stage"], "개념 화면", i, p["title"], p["text"] + ("\n[햄찌 팁] " + p["tip"] if p.get("tip") else ""), p.get("visual", {}).get("type", ""), *RV["lessons"][f"{L['stage']}-개념-{i}"]])
     for i, e in enumerate(L["examples"], 1):
-        ws.append([L["stage"], "예제", i, e["problem"], "\n".join(f"{j}) {s}" for j, s in enumerate(e["steps"], 1)), "", None, None])
+        ws.append([L["stage"], "예제", i, e["problem"], "\n".join(f"{j}) {s}" for j, s in enumerate(e["steps"], 1)), "", *RV["lessons"][f"{L['stage']}-예제-{i}"]])
     for i, g in enumerate(L["guided"], 1):
-        ws.append([L["stage"], "안내형 연습", i, g["prompt"], "\n".join(g["lines"]).replace("[[", "[").replace("]]", "]") + "\n[힌트] " + g["hint"], "빈칸=[ ] 안의 값", None, None])
+        ws.append([L["stage"], "안내형 연습", i, g["prompt"], "\n".join(g["lines"]).replace("[[", "[").replace("]]", "]") + "\n[힌트] " + g["hint"], "빈칸=[ ] 안의 값", *RV["lessons"][f"{L['stage']}-연습-{i}"]])
 for c in ws[1]: c.font = head; c.fill = fill_h
 for row in ws.iter_rows(min_row=2):
     for c in row: c.alignment = wrap; c.border = thin
@@ -76,6 +78,8 @@ for r, (name, cond) in enumerate(rows, 2):
         f = f"=COUNTIFS(문항!$B$2:$B${N},{s}" + (f",문항!{cond[0]}$2:{cond[0]}${N},{cond[1]}" if cond else "") + ")"
         cells.append(f)
     ws.append([name] + cells + [f"=SUM(B{r}:H{r})"])
+ws.append([])
+ws.append(["검수 수정", f'=COUNTIF(문항!$P$2:$P${N},"수정")', "검수 확인", f'=COUNTIF(문항!$P$2:$P${N},"확인")'])
 ws.append([])
 ws.append(["단원 정보", "0단원 수학 기초 체력 기르기"] + [None] * 7)
 for i, s in enumerate(STAGES, 1): ws.append([f"{i}스테이지", s])
