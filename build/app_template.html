@@ -1673,19 +1673,37 @@ const COLLECT = { url: "", key: "HZ0b810ed9514fae074cb3cee0db5bafbe" };
   const music = (() => {
     const btn = $("musicBtn");
     const VOLUME = 0.35;
-    let ctx = null, gain = null, src = null, loading = null;
+    let ctx = null, gain = null, src = null, loading = null, unlocked = false;
     let on = store.music !== false;   // 처음에는 켜져 있고, 끄면 태블릿에 기억한다
     function paint() {
       btn.textContent = on ? "🔊" : "🔇";
       btn.classList.toggle("off", !on);
       btn.setAttribute("aria-label", on ? "배경음악 끄기" : "배경음악 켜기");
     }
-    function load() {
-      if (loading) return loading;
+    function ensureCtx() {
+      if (ctx) return ctx;
       const AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return (loading = Promise.reject(new Error("no audio")));
+      if (!AC) return null;
       ctx = new AC();
       gain = ctx.createGain(); gain.gain.value = VOLUME; gain.connect(ctx.destination);
+      return ctx;
+    }
+    // 화면을 누르는 바로 그 순간에 해야 하는 일 (iPad·iPhone은 이때만 소리를 허락한다)
+    function unlock() {
+      if (!on) return;
+      // iPadOS·iOS 17 이상: 무음 모드(벨소리 꺼짐)여도 배경음악이 나오게 '재생' 용도로 알린다
+      try { if (navigator.audioSession && navigator.audioSession.type !== "playback") navigator.audioSession.type = "playback"; } catch (e) {}
+      if (!ensureCtx()) return;
+      if (ctx.state !== "running") { try { ctx.resume(); } catch (e) {} }
+      if (!unlocked) {   // 아주 짧은 무음을 한 번 재생해 오디오를 깨운다 (예전 iPad용)
+        try { const b = ctx.createBuffer(1, 1, 22050), s0 = ctx.createBufferSource(); s0.buffer = b; s0.connect(ctx.destination); s0.start(0); } catch (e) {}
+        unlocked = true;
+      }
+      play();
+    }
+    function load() {
+      if (loading) return loading;
+      if (!ensureCtx()) return (loading = Promise.reject(new Error("no audio")));
       loading = fetch(BGM_SRC).then(r => r.arrayBuffer())
         .then(a => new Promise((res, rej) => ctx.decodeAudioData(a, res, rej)));
       return loading;
@@ -1712,14 +1730,14 @@ const COLLECT = { url: "", key: "HZ0b810ed9514fae074cb3cee0db5bafbe" };
       }).catch(() => {});
     }
     function stop() { if (src) { try { src.stop(); } catch (e) {} src.disconnect(); src = null; } }
-    btn.onclick = () => { on = !on; store.music = on; save(); paint(); if (on) play(); else stop(); };
-    // 브라우저는 화면을 한 번 누른 뒤에야 소리를 낼 수 있다 → 첫 터치에서 시작
-    document.addEventListener("pointerdown", play, { once: true });
-    document.addEventListener("keydown", play, { once: true });
+    btn.onclick = () => { on = !on; store.music = on; save(); paint(); if (on) unlock(); else stop(); };
+    // 브라우저는 화면을 누른 뒤에야 소리를 낼 수 있다 → 누를 때마다 확인해서, 아직 안 나오면 다시 깨운다
+    const wake = () => { if (on && (!src || !ctx || ctx.state !== "running")) unlock(); };
+    ["pointerdown", "touchend", "keydown"].forEach(ev => document.addEventListener(ev, wake, true));
     // 다른 앱으로 가거나 화면이 꺼지면 잠시 멈췄다가 돌아오면 이어서
     document.addEventListener("visibilitychange", () => {
       if (!ctx) return;
-      if (document.hidden) ctx.suspend(); else if (on) ctx.resume();
+      if (document.hidden) ctx.suspend(); else if (on && src) ctx.resume();
     });
     paint();
     return { play, stop, state: () => ({ on, ctx: ctx && ctx.state, playing: !!src, loop: src && [src.loopStart, src.loopEnd, src.buffer.duration] }) };
