@@ -5200,15 +5200,21 @@ const COLLECT = { url: "", key: "HZ0b810ed9514fae074cb3cee0db5bafbe" };
   // ───── 달리는 동영상 ─────
   const vids = [$("runA"), $("runB")];
   vids[1].src = vids[0].src;
-  let curVid = 0, videoOk = false;
+  // '불러오기 끝' 신호(loadeddata)를 기다리지 않는다: 신호를 듣기 전에 이미 불러와 버리면 놓치고,
+  // iPad·iPhone은 화면을 누르기 전에는 동영상을 불러오지 않는다. 재생할 수 없을 때만 그려 넣은 쳇바퀴로 바꾼다.
+  let curVid = 0, videoOk = !!(vids[0].canPlayType && vids[0].canPlayType("video/mp4"));
   const XFADE = 0.45;   // 반복할 때 겹치는 시간(초)
-  vids[0].addEventListener("loadeddata", () => { videoOk = true; scene.classList.add("has-video"); }, { once: true });
-  vids.forEach(v => v.addEventListener("error", () => { videoOk = false; scene.classList.remove("has-video"); }));
+  function videoFail() { videoOk = false; scene.classList.remove("has-video"); vids.forEach(v => v.classList.remove("show")); }
+  if (videoOk) scene.classList.add("has-video");
+  vids.forEach(v => { v.muted = true; v.playsInline = true; v.addEventListener("error", videoFail); });
+  // 첫 터치 때 두 동영상을 미리 불러 둔다(iPad)
+  document.addEventListener("pointerdown", () => vids.forEach(v => { if (v.readyState === 0) v.load(); }), { once: true, capture: true });
   const videoRate = () => Math.min(speed(), S.boost ? 2.5 : 1.75);
   function playVid(v) {
-    v.currentTime = 0;
+    try { v.currentTime = 0; } catch (e) {}
     v.playbackRate = videoRate();
-    const p = v.play(); if (p && p.catch) p.catch(() => {});
+    const p = v.play();
+    if (p && p.catch) p.catch(err => { if (err && (err.name === "NotSupportedError" || err.name === "NotAllowedError")) videoFail(); });
     v.classList.add("show");
   }
   function startVideo() { if (!videoOk) return; vids.forEach(v => v.classList.remove("show")); curVid = 0; playVid(vids[0]); }
