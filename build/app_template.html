@@ -394,7 +394,7 @@ const BGM_SRC = "__BGM__";   // 배경음악 (Calculated_Sprints.mp3)
      ※ 이 파일은 누구나 열어 볼 수 있으므로 key는 '비밀번호'가 아니라 엉뚱한 전송을 거르는 표시다.
      ═════════════════════════════════════════════════════════ -->
 <script id="collect-config">
-const COLLECT = { url: "", key: "" };
+const COLLECT = { url: "", key: "HZ0b810ed9514fae074cb3cee0db5bafbe" };
 </script>
 
 <script>
@@ -447,7 +447,17 @@ const COLLECT = { url: "", key: "" };
   // ───── 학습번호와 학습 결과 기록 (1.3) ─────
   // 학습번호: 이름·이메일 대신 쓰는 익명 번호. 처음 열 때 태블릿에서 만들어 저장한다(예: HM-7K3-Q2M).
   // 선생님은 학습번호와 학생을 잇는 명단을 종이 등 앱 밖에 따로 보관한다.
-  const APP_VERSION = "1.4";
+  const APP_VERSION = "1.5";
+  // 학습 시간: 앱 화면을 보고 있는 동안만 센다(다른 앱으로 가거나 화면이 꺼진 시간은 빼고)
+  const clock = (() => {
+    let total = 0, since = document.hidden ? null : performance.now();
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) { if (since !== null) { total += performance.now() - since; since = null; } }
+      else if (since === null) since = performance.now();
+    });
+    return () => total + (since !== null ? performance.now() - since : 0);
+  })();
+  const secsSince = t0 => Math.max(0, Math.min(14400, Math.round((clock() - t0) / 1000)));
   const ID_CHARS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";   // 헷갈리는 0·O·1·I·L은 뺐다
   const LEARNER_RE = /^[A-Z0-9](?:[A-Z0-9-]{1,14})[A-Z0-9]$/;   // 영문 대문자·숫자·- 3~16자 (한글 이름·이메일은 들어갈 수 없다)
   function randomChars(n) {
@@ -486,6 +496,8 @@ const COLLECT = { url: "", key: "" };
       guidedFirst: (S.lessonLog && S.lessonLog.guidedFirst) || 0,
       guidedTotal: (S.lessonLog && S.lessonLog.guidedTotal) || 0,
       reviews: (S.lessonLog && S.lessonLog.reviews) || 0,
+      solveSec: secsSince(S.roundClock || clock()),          // 문제 풀이 시간(개념 다시 보기 포함)
+      lessonSec: (S.lessonLog && S.lessonLog.lessonSec) || 0, // 개념 학습 시간(문제 풀기 전)
       sent: false, tries: 0,
     };
   }
@@ -504,9 +516,11 @@ const COLLECT = { url: "", key: "" };
   const sender = (() => {
     let busy = false, timer = null;
     const configured = () => /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(COLLECT.url || "");
-    const pending = () => store.reports.filter(r => !r.sent);
+    // 보낼 기록: 아직 못 보냈고, 서버가 '형식이 맞지 않음'으로 거절하지 않은 것
+    const pending = () => store.reports.filter(r => !r.sent && !r.rejected);
     const PAYLOAD_KEYS = ["rid", "learnerId", "date", "unit", "unitName", "stage", "stageName", "round", "total",
-      "firstTry", "afterHint", "wrong", "skipped", "passed", "weak", "endedAt", "app", "lesson", "guidedFirst", "guidedTotal", "reviews"];
+      "firstTry", "afterHint", "wrong", "skipped", "passed", "weak", "endedAt", "app", "lesson", "guidedFirst", "guidedTotal", "reviews",
+      "solveSec", "lessonSec"];
     const payload = r => Object.fromEntries(PAYLOAD_KEYS.filter(k => r[k] !== undefined).map(k => [k, r[k]]));   // 1.3 때 쌓인 기록은 개념 학습 칸 없이 보낸다
     const backoff = tries => Math.min(30 * 60e3, 30e3 * Math.pow(2, Math.max(0, tries - 1)));
     async function post(r) {
@@ -539,6 +553,8 @@ const COLLECT = { url: "", key: "" };
         try { res = await post(r); } catch (e) { res = { ok: false, error: navigator.onLine === false ? "offline" : "network" }; }
         if (res.ok) {   // 처음 받았든(duplicate 없음) 이미 받았던 것이든(duplicate) 서버에 한 줄만 있다
           r.sent = true; r.sentAt = new Date().toISOString(); delete r.nextTry; delete r.lastError;
+        } else if (/^invalid:/.test(res.error || "")) {   // 다시 보내도 받을 수 없는 기록: 태블릿에만 남기고 그만 보낸다
+          r.rejected = true; r.lastError = String(res.error).slice(0, 40); delete r.nextTry;
         } else {
           r.tries = (r.tries || 0) + 1;
           r.lastError = String(res.error || "error").slice(0, 40);
@@ -560,8 +576,18 @@ const COLLECT = { url: "", key: "" };
       if (!el) return;
       if (!configured()) { el.innerHTML = `<span class="small">학습 결과는 이 태블릿에 저장돼요.</span>`; return; }
       const n = pending().length;
+      const unknown = pending().some(r => r.lastError === "unknown_learner");
       if (busy) el.innerHTML = `<span class="small wait">⏳ 선생님께 학습 결과를 보내는 중…</span>`;
-      else if (!n) el.innerHTML = store.reports.length ? `<span class="small ok">✓ 선생님께 학습 결과를 모두 보냈어요</span>` : "";
+      else if (n && unknown) {
+        el.innerHTML = `<span class="small wait">✗ 아직 선생님 명단에 없는 학습번호예요(${esc(store.learnerId)}). 선생님께 번호를 보여 주세요. (결과 ${n}개는 태블릿에 저장돼 있다가 등록되면 보내요)</span>
+          <button class="mini-btn" type="button" id="resendBtn">다시 보내기</button>`;
+        document.getElementById("resendBtn").onclick = () => flush(true);
+      }
+      else if (!n) {
+        const bad = store.reports.filter(r => r.rejected).length;   // 서버가 형식 문제로 거절한 기록(다시 보내지 않음)
+        el.innerHTML = bad ? `<span class="small wait">보낼 수 없는 학습 결과 ${bad}개가 태블릿에만 있어요. 선생님께 알려 주세요.</span>`
+          : store.reports.length ? `<span class="small ok">✓ 선생님께 학습 결과를 모두 보냈어요</span>` : "";
+      }
       else {
         el.innerHTML = `<span class="small wait">✗ 아직 보내지 못한 학습 결과 ${n}개 · 인터넷이 연결되면 다시 보내요</span>
           <button class="mini-btn" type="button" id="resendBtn">다시 보내기</button>`;
@@ -897,7 +923,8 @@ const COLLECT = { url: "", key: "" };
 
   function startRound(round, log) {
     S.mode = "stage";
-    S.lessonLog = log || { lesson: "none", guidedFirst: 0, guidedTotal: 0, reviews: 0 };   // 개념 학습 없이 바로 푸는 판
+    S.lessonLog = log || { lesson: "none", guidedFirst: 0, guidedTotal: 0, reviews: 0, lessonSec: 0 };   // 개념 학습 없이 바로 푸는 판
+    S.roundClock = clock();   // 문제 풀이 시간 재기 시작
     S.lesson = null;
     S.huntDone = true;   // 새로 떨어뜨린 해바라기씨는 다음에 앱을 열 때 찾는다
     scene.classList.remove("hunting");
@@ -937,13 +964,15 @@ const COLLECT = { url: "", key: "" };
     S.distance = 0; S.streak = 0;
     S.phase = "lesson";
     S.lesson = { data, seq: lessonSeq(data, false), i: 0, review: false, shown: {}, guided: {}, seen: 1 };
-    S.lessonLog = { lesson: "skipped", guidedFirst: 0, guidedTotal: 0, reviews: 0 };
+    S.lessonLog = { lesson: "skipped", guidedFirst: 0, guidedTotal: 0, reviews: 0, lessonSec: 0 };
+    S.lessonClock = clock();   // 개념 학습 시간 재기 시작
     lessonRecord().started++; save();
     renderLesson();
   }
   function finishLesson(skipped) {
     const rec = lessonRecord();
     S.lessonLog.lesson = skipped ? "skipped" : "done";
+    S.lessonLog.lessonSec = secsSince(S.lessonClock);
     if (skipped) rec.skipped++; else rec.completed++;
     rec.lastGuided = [S.lessonLog.guidedFirst, S.lessonLog.guidedTotal];
     save();
