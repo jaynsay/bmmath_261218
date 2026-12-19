@@ -220,6 +220,26 @@
   details.rules-box summary { cursor: pointer; font-weight: 800; color: var(--muted); }
   details.rules-box .rules { margin-top: 6px; font-size: 1rem; line-height: 1.7; }
   .q-text { white-space: normal; }
+
+  /* 학습번호와 선생님께 보내기 */
+  .learner-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+  .learner-id { font-variant-numeric: tabular-nums; letter-spacing: .04em; }
+  .send-line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 1.5em; }
+  .send-line .ok { color: var(--good); font-weight: 700; }
+  .send-line .wait { color: #8a6212; font-weight: 700; }
+  .mini-btn {
+    min-height: 44px; padding: 0 16px; border-radius: 12px; border: 2px solid var(--line); background: #fff;
+    font-size: 1rem; font-weight: 800; color: var(--ink);
+  }
+  .mini-btn:active { transform: translateY(1px); }
+  .lid-box summary { cursor: pointer; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+  .lid-box[open] { flex-basis: 100%; }
+  .lid-form { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; align-items: center; }
+  .lid-input {
+    flex: 1 1 160px; min-height: 44px; border-radius: 12px; border: 2px solid var(--line); padding: 0 12px;
+    font: inherit; font-size: 1.1rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; background: #fff; color: var(--ink);
+  }
+  .lid-msg { flex-basis: 100%; }
 </style>
 </head>
 <body>
@@ -292,6 +312,16 @@ const QUESTIONS = __QUESTION_DATA__;
 <script id="music-data">
 const BGM_SRC = "__BGM__";   // 배경음악 (Calculated_Sprints.mp3)
 </script>
+<!-- ═════════════════════════════════════════════════════════
+     교사 설정: 학습 결과 수집 (설정 방법은 apps-script/설정안내.md)
+     url: Google Apps Script 웹 앱 주소 (https://script.google.com/macros/s/…/exec)
+     key: Apps Script의 스크립트 속성 SUBMIT_KEY와 같은 값
+     url이 비어 있으면 아무것도 보내지 않고, 결과는 태블릿에만 쌓아 둔다(나중에 설정하면 그때 보낸다).
+     ※ 이 파일은 누구나 열어 볼 수 있으므로 key는 '비밀번호'가 아니라 엉뚱한 전송을 거르는 표시다.
+     ═════════════════════════════════════════════════════════ -->
+<script id="collect-config">
+const COLLECT = { url: "", key: "" };
+</script>
 
 <script>
 (() => {
@@ -335,6 +365,128 @@ const BGM_SRC = "__BGM__";   // 배경음악 (Calculated_Sprints.mp3)
     save();
     return true;
   }
+  // ───── 학습번호와 학습 결과 기록 (1.3) ─────
+  // 학습번호: 이름·이메일 대신 쓰는 익명 번호. 처음 열 때 태블릿에서 만들어 저장한다(예: HM-7K3-Q2M).
+  // 선생님은 학습번호와 학생을 잇는 명단을 종이 등 앱 밖에 따로 보관한다.
+  const APP_VERSION = "1.3";
+  const ID_CHARS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";   // 헷갈리는 0·O·1·I·L은 뺐다
+  const LEARNER_RE = /^[A-Z0-9](?:[A-Z0-9-]{1,14})[A-Z0-9]$/;   // 영문 대문자·숫자·- 3~16자 (한글 이름·이메일은 들어갈 수 없다)
+  function randomChars(n) {
+    const a = new Uint32Array(n);
+    if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(a); else for (let i = 0; i < n; i++) a[i] = Math.random() * 4294967296;
+    return Array.from(a, x => ID_CHARS[x % ID_CHARS.length]).join("");
+  }
+  const newLearnerId = () => "HM-" + randomChars(3) + "-" + randomChars(3);
+  const newRecordId = () => (window.crypto && crypto.randomUUID) ? crypto.randomUUID()
+    : Date.now().toString(36) + "-" + randomChars(10) + "-" + randomChars(10);
+  if (!LEARNER_RE.test(store.learnerId || "")) store.learnerId = newLearnerId();
+  // 스테이지를 끝낼 때마다 쌓는 학습 결과. sent=false인 것은 선생님께 아직 보내지 못한 것
+  store.reports = Array.isArray(store.reports) ? store.reports : [];
+  save();
+  const pad2 = n => String(n).padStart(2, "0");
+  const localDate = d => d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate());
+  function makeReport(results, passed) {
+    const wrongOnes = results.filter(r => !r.correct && !r.skipped);
+    const hinted = results.filter(r => r.correct && r.usedHint);
+    // 취약 개념: 두 번 틀린 문제의 개념을 먼저, 힌트를 보고 맞힌 문제의 개념을 뒤에 (같은 개념은 한 번)
+    const weak = [...new Set([...wrongOnes, ...hinted].map(r => r.tag).filter(Boolean))];
+    const now = new Date();
+    return {
+      rid: newRecordId(), learnerId: store.learnerId, date: localDate(now),
+      unit: S.unit, unitName: UNITS[S.unit - 1].name, stage: S.stage, stageName: stageName(), round: S.round + 1,
+      total: results.length,
+      firstTry: results.filter(r => r.correct && !r.usedHint).length,
+      afterHint: hinted.length,
+      wrong: wrongOnes.length,
+      skipped: results.filter(r => r.skipped).length,
+      passed: !!passed, weak, endedAt: now.toISOString(), app: APP_VERSION,
+      sent: false, tries: 0,
+    };
+  }
+  function keepReports() {
+    // 보낸 기록은 최근 200개만 남기고, 보내지 못한 기록은 지우지 않는다
+    const sent = store.reports.filter(r => r.sent);
+    if (sent.length > 200) {
+      const drop = new Set(sent.slice(0, sent.length - 200).map(r => r.rid));
+      store.reports = store.reports.filter(r => !drop.has(r.rid));
+    }
+  }
+
+  // ───── 선생님께 보내기: Google Apps Script 웹 앱 ─────
+  // 중복 방지: 기록마다 고유 번호(rid)를 붙이고, 서버는 같은 rid를 한 번만 적는다. 응답을 받기 전에 끊겨 다시 보내도 한 줄만 남는다.
+  // 재시도: 실패하면 30초·1분·2분…(최대 30분) 뒤 다시 보내고, 앱을 열 때·인터넷이 다시 연결될 때·[다시 보내기]를 누를 때도 보낸다.
+  const sender = (() => {
+    let busy = false, timer = null;
+    const configured = () => /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(COLLECT.url || "");
+    const pending = () => store.reports.filter(r => !r.sent);
+    const PAYLOAD_KEYS = ["rid", "learnerId", "date", "unit", "unitName", "stage", "stageName", "round", "total",
+      "firstTry", "afterHint", "wrong", "skipped", "passed", "weak", "endedAt", "app"];
+    const payload = r => Object.fromEntries(PAYLOAD_KEYS.map(k => [k, r[k]]));
+    const backoff = tries => Math.min(30 * 60e3, 30e3 * Math.pow(2, Math.max(0, tries - 1)));
+    async function post(r) {
+      const ctrl = window.AbortController ? new AbortController() : null;
+      const t = ctrl && setTimeout(() => ctrl.abort(), 20000);
+      try {
+        // text/plain 본문이라 브라우저가 사전 확인(preflight) 없이 보낸다. Apps Script는 응답을 다른 주소로 넘겨주므로 따라간다.
+        const res = await fetch(COLLECT.url, {
+          method: "POST", body: JSON.stringify({ key: COLLECT.key, record: payload(r) }),
+          headers: { "Content-Type": "text/plain;charset=utf-8" }, redirect: "follow", cache: "no-store",
+          credentials: "omit", signal: ctrl ? ctrl.signal : undefined,
+        });
+        const data = await res.json();
+        return data && typeof data === "object" ? data : { ok: false, error: "bad_response" };
+      } finally { if (t) clearTimeout(t); }
+    }
+    function schedule() {
+      clearTimeout(timer); timer = null;
+      const waits = pending().map(r => Math.max(0, (r.nextTry || 0) - Date.now()));
+      if (waits.length && configured()) timer = setTimeout(() => flush(false), Math.max(1000, Math.min(...waits)));
+    }
+    async function flush(manual) {
+      if (!configured() || busy) return;
+      const list = pending().filter(r => manual || !r.nextTry || r.nextTry <= Date.now());
+      if (!list.length) { schedule(); return; }
+      busy = true; paint();
+      for (let i = 0; i < list.length; i++) {
+        const r = list[i];
+        let res;
+        try { res = await post(r); } catch (e) { res = { ok: false, error: navigator.onLine === false ? "offline" : "network" }; }
+        if (res.ok) {   // 처음 받았든(duplicate 없음) 이미 받았던 것이든(duplicate) 서버에 한 줄만 있다
+          r.sent = true; r.sentAt = new Date().toISOString(); delete r.nextTry; delete r.lastError;
+        } else {
+          r.tries = (r.tries || 0) + 1;
+          r.lastError = String(res.error || "error").slice(0, 40);
+          r.nextTry = Date.now() + backoff(r.tries);
+        }
+        if (!res.ok && /offline|network/.test(res.error)) {   // 인터넷이 안 되면 나머지도 같은 때 다시
+          list.slice(i + 1).forEach(o => { o.nextTry = r.nextTry; o.lastError = r.lastError; });
+          save();
+          break;
+        }
+        save();
+      }
+      keepReports(); save();
+      busy = false; paint(); schedule();
+    }
+    // 시작 화면·결과 화면의 '선생님께 보내기' 줄
+    function paint() {
+      const el = document.getElementById("sendLine");
+      if (!el) return;
+      if (!configured()) { el.innerHTML = `<span class="small">학습 결과는 이 태블릿에 저장돼요.</span>`; return; }
+      const n = pending().length;
+      if (busy) el.innerHTML = `<span class="small wait">⏳ 선생님께 학습 결과를 보내는 중…</span>`;
+      else if (!n) el.innerHTML = store.reports.length ? `<span class="small ok">✓ 선생님께 학습 결과를 모두 보냈어요</span>` : "";
+      else {
+        el.innerHTML = `<span class="small wait">✗ 아직 보내지 못한 학습 결과 ${n}개 · 인터넷이 연결되면 다시 보내요</span>
+          <button class="mini-btn" type="button" id="resendBtn">다시 보내기</button>`;
+        document.getElementById("resendBtn").onclick = () => flush(true);
+      }
+    }
+    window.addEventListener("online", () => flush(true));
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) flush(false); });
+    return { flush, paint, schedule, configured, pending, payload };
+  })();
+
   // 스테이지 기록: "단원-스테이지" 별로 저장
   function stageRecord(unit, stage) {
     const k = unit + "-" + stage;
@@ -594,7 +746,19 @@ const BGM_SRC = "__BGM__";   // 배경음악 (Calculated_Sprints.mp3)
           <span class="seeds">${seeds(store.seeds.length)}</span>
           ${store.seeds.length > MAX_HUNT ? `<span class="small">한 번에 ${MAX_HUNT}개까지 찾을 수 있어요.</span>` : ""}</div>` : ""}
       <div class="spacer"></div>
-      <div class="btn-row"><button class="btn" id="startBtn" ${hunt || ready ? "" : "disabled"}>${hunt ? "해바라기씨 찾으러 가기" : stageTitle() + " 시작하기"}</button></div>`;
+      <div class="btn-row"><button class="btn" id="startBtn" ${hunt || ready ? "" : "disabled"}>${hunt ? "해바라기씨 찾으러 가기" : stageTitle() + " 시작하기"}</button></div>
+      <div class="learner-line">
+        <span class="small">내 학습번호 <b class="learner-id" id="learnerId">${esc(store.learnerId)}</b></span>
+        <span class="send-line" id="sendLine"></span>
+        <details class="lid-box" id="lidBox"><summary class="small">번호 바꾸기</summary>
+        <div class="lid-form">
+          <input class="lid-input" id="lidInput" maxlength="16" autocomplete="off" autocapitalize="characters" spellcheck="false"
+            inputmode="text" aria-label="새 학습번호" placeholder="예: HM-7K3-Q2M" value="${esc(store.learnerId)}">
+          <button class="mini-btn" type="button" id="lidSave">바꾸기</button>
+          <span class="small lid-msg" id="lidMsg">선생님이 알려 줄 때만 바꿔요. 이름·이메일은 쓰지 않고, 영문 대문자·숫자·- 만 쓸 수 있어요.</span>
+        </div>
+        </details>
+      </div>`;
     $("startBtn").onclick = () => hunt ? startHunt() : startRound(S.round);
     panel.querySelectorAll("[data-unit]").forEach(b => b.onclick = () => {
       S.unit = +b.dataset.unit; S.round = 0;
@@ -603,6 +767,19 @@ const BGM_SRC = "__BGM__";   // 배경음악 (Calculated_Sprints.mp3)
       renderStart();
     });
     panel.querySelectorAll("[data-stage]").forEach(b => b.onclick = () => { S.stage = +b.dataset.stage; S.round = 0; renderStart(); });
+    $("lidSave").onclick = () => {
+      const v = $("lidInput").value.toUpperCase().replace(/\s+/g, "");
+      if (!LEARNER_RE.test(v)) {
+        $("lidMsg").textContent = "영문 대문자, 숫자, - 로 3~16자를 써 주세요. 이름·이메일은 쓰지 않아요.";
+        return;
+      }
+      store.learnerId = v; save();   // 이미 쌓인 결과는 그때의 학습번호 그대로 보낸다
+      $("learnerId").textContent = v;
+      $("lidInput").value = v;
+      $("lidMsg").textContent = "✓ 학습번호를 " + v + "(으)로 바꿨어요.";
+    };
+    $("lidInput").addEventListener("keydown", e => { if (e.key === "Enter") $("lidSave").click(); });
+    sender.paint();
     updateHud();
   }
 
@@ -629,6 +806,7 @@ const BGM_SRC = "__BGM__";   // 배경음악 (Calculated_Sprints.mp3)
     S.set = buildSet(S.unit, S.stage, round);
     S.index = 0; S.results = []; S.hintsUsed = 0;
     S.distance = 0; S.streak = 0; S.bestStreak = 0; S.boost = false;
+    S.reported = false;
     setSpinning(false);
     startQuestion();
   }
@@ -891,6 +1069,8 @@ const BGM_SRC = "__BGM__";   // 배경음악 (Calculated_Sprints.mp3)
     rec.lastCorrect = correct;
     rec.rounds++;
     if (passed) rec.passed = true;
+    // 학습 결과 한 줄을 쌓는다(한 판에 한 번). 보내기는 아래에서 바로 시도한다.
+    if (!S.reported) { S.reported = true; store.reports.push(makeReport(S.results, passed)); }
     save();
     const missed = S.results.filter(r => !r.correct && !r.challenge);
     panel.innerHTML = `
@@ -911,12 +1091,15 @@ const BGM_SRC = "__BGM__";   // 배경음악 (Calculated_Sprints.mp3)
           <span class="seeds">${seeds(S.newSeeds)}</span></div>` : ""}
       ${missed.length ? `<p class="small">틀린 문제: ${missed.map(r => esc(r.id) + "(" + esc(r.tag) + ")").join(", ")}</p>` : ""}
       <div class="spacer"></div>
+      <div class="send-line" id="sendLine"></div>
       <div class="btn-row">
         <button class="btn" id="againBtn">다시 도전</button>
         <button class="btn sub" id="homeBtn">처음 화면</button>
       </div>`;
     $("againBtn").onclick = () => startRound(S.round + 1);
     $("homeBtn").onclick = () => { S.round++; S.distance = 0; S.streak = 0; renderStart(); };
+    sender.paint();
+    sender.flush(false);
     updateHud();
   }
 
@@ -996,10 +1179,12 @@ const BGM_SRC = "__BGM__";   // 배경음악 (Calculated_Sprints.mp3)
   })();
 
   // 시험용 훅: 채점 함수를 콘솔에서 확인할 수 있게 둔다.
-  window.__hamzzi = { grade, byId, store, S, music };
+  window.__hamzzi = { grade, byId, store, S, music, sender };
 
   renderStart();
   requestAnimationFrame(frame);
+  // 앱을 열면 전에 보내지 못한 학습 결과를 보낸다
+  setTimeout(() => sender.flush(true), 1500);
 })();
 </script>
 </body>
